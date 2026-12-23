@@ -456,9 +456,6 @@
         <div id="gridWrapper" class="flex items-center justify-center w-full flex-1 min-h-0 overflow-hidden">
           <div id="crosswordGrid" class="crossword-board"></div>
         </div>
-
-        <!-- Compact Word Checklist Pill Strip -->
-        <div id="wordLengthHints" class="mt-1 flex flex-wrap items-center justify-center gap-1 max-w-lg px-1 max-h-[38px] overflow-hidden shrink-0"></div>
       </section>
 
       <!-- RIGHT / BOTTOM: MEANING STRIP + INTERACTIVE LETTER WHEEL -->
@@ -846,7 +843,7 @@
       GAIN GALE GAME GANG GATE GAVE GAZE GEAR GENE GIFT GIRL GIVE GLAD GLOW GLUE GOAL GOAT GOES GOLD GOLF GONE GOOD GOWN GRAB GRAY GREW GREY GRID GRIN GRIP GROW GULF GURU
       HACK HAIL HAIR HALF HALL HALT HAND HANG HARD HARM HARP HATE HAVE HEAD HEAL HEAP HEAR HEAT HEEL HELD HELL HELP HERB HERD HERE HERO HIDE HIGH HIKE HILL HINT HIRE HOLD HOLE HOLY HOME HOPE HORN HOSE HOST HOUR HUGE HULL HUNG HUNT HURT
       IDEA IDLE IDOL INCH INTO IRON ITEM
-      JADE JAIL JAKE JANE JAVA JAZZ JEAN JERK JEST JOIN JOKE JUMP JUNE JURY JUST
+      JADE JAIL JAVA JAZZ JEAN JERK JEST JOIN JOKE JUMP JUNE JURY JUST
       KEEN KEEP KEPT KICK KILL KIND KING KISS KITE KNEE KNEW KNIT KNOT KNOW
       LACE LACK LADY LAID LAKE LAMB LAMP LAND LANE LAST LATE LAWN LEAD LEAF LEAN LEAP LEFT LEND LENS LESS LIAR LICK LIED LIES LIFE LIFT LIKE LIME LINE LINK LION LIST LIVE LOAD LOAN LOCK LOFT LOGS LONE LONG LOOK LOOP LORD LORE LOSE LOSS LOST LOUD LOVE LUCK LUMP LUNG LURE
       MADE MAID MAIL MAIN MAKE MALE MALL MANE MANY MARK MASK MASS MATE MAZE MEAL MEAN MEAT MEET MELT MENU MERE MESH MILD MILE MILK MILL MIND MINE MINT MISS MIST MODE MOLD MOOD MOON MORE MOST MOVE MUCH MUST MYTH
@@ -992,7 +989,7 @@
     // ----------------------------------------------------------------------------
     // 2. HYBRID LIVE DICTIONARY CACHE & ONLINE VALIDATOR
     // ----------------------------------------------------------------------------
-    const LIVE_CACHE_STORAGE_KEY = "wordcross_live_dict_cache_v3";
+    const LIVE_CACHE_STORAGE_KEY = "wordcross_live_dict_cache_v4";
     const MEANINGS_CACHE_STORAGE_KEY = "wordcross_meanings_cache_v1";
     let liveDictCache = {};
     let wordMeaningsCache = {};
@@ -1084,6 +1081,14 @@
       return clean;
     }
 
+    // Rejects definitions that only describe cities, places, people's names, or brands
+    function isProperNounDefinition(defText) {
+      if (!defText) return false;
+      const lower = defText.replace(/^[a-z]+\t/i, "").toLowerCase().trim();
+      return /^(a |an |the )?(city|town|village|capital|municipality|county|state|province|country|island|river|mountain|lake|region|district|commune|suburb|borough|port|seaport|metropolis|male given name|female given name|unisex given name|given name|surname|family name|brand name|trademark)\b/.test(lower) ||
+        /\b(a city in|a town in|a village in|capital city of|the capital of|a river in|a country in|a state in|a province in|a surname|given name)\b/.test(lower);
+    }
+
     async function fetchWordMeaning(word) {
       const upper = (word || "").trim().toUpperCase();
       const lower = upper.toLowerCase();
@@ -1093,19 +1098,26 @@
       if (OFFLINE_MINI_GLOSSARY[upper]) return OFFLINE_MINI_GLOSSARY[upper];
       if (!isInternetAvailable()) return null;
 
-      // Primary: Free Dictionary API (short definition or synonym)
+      // Primary: Free Dictionary API (short common-word definition)
       try {
         const res = await fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`, 2400);
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data) && data[0] && Array.isArray(data[0].meanings)) {
-            for (const m of data[0].meanings) {
-              if (Array.isArray(m.definitions) && m.definitions[0] && m.definitions[0].definition) {
-                const def = formatShortMeaning(m.definitions[0].definition);
-                if (def) {
-                  wordMeaningsCache[upper] = def;
-                  saveMeaningsCache();
-                  return def;
+          if (Array.isArray(data)) {
+            for (const entry of data) {
+              if (!Array.isArray(entry.meanings)) continue;
+              for (const m of entry.meanings) {
+                if ((m.partOfSpeech || "").toLowerCase() === "proper noun") continue;
+                if (!Array.isArray(m.definitions)) continue;
+                for (const d of m.definitions) {
+                  if (d && d.definition && !isProperNounDefinition(d.definition)) {
+                    const def = formatShortMeaning(d.definition);
+                    if (def) {
+                      wordMeaningsCache[upper] = def;
+                      saveMeaningsCache();
+                      return def;
+                    }
+                  }
                 }
               }
             }
@@ -1113,17 +1125,21 @@
         }
       } catch (e) {}
 
-      // Fallback: Datamuse definition / synonym lookup
+      // Fallback: Datamuse definition (excluding proper nouns)
       try {
-        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&md=d&max=1`, 2200);
+        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&md=dp&max=1`, 2200);
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data) && data[0] && Array.isArray(data[0].defs) && data[0].defs[0]) {
-            const def = formatShortMeaning(data[0].defs[0]);
-            if (def) {
-              wordMeaningsCache[upper] = def;
-              saveMeaningsCache();
-              return def;
+          const entry = Array.isArray(data) ? data[0] : null;
+          if (entry && !(Array.isArray(entry.tags) && entry.tags.includes("prop")) && Array.isArray(entry.defs)) {
+            const validDef = entry.defs.find(d => !isProperNounDefinition(d));
+            if (validDef) {
+              const def = formatShortMeaning(validDef);
+              if (def) {
+                wordMeaningsCache[upper] = def;
+                saveMeaningsCache();
+                return def;
+              }
             }
           }
         }
@@ -1148,6 +1164,8 @@
       return null;
     }
 
+    let latestMeaningRequestId = 0;
+
     async function showWordMeaning(word) {
       const bar = document.getElementById("wordMeaningBar");
       const textEl = document.getElementById("wordMeaningText");
@@ -1159,15 +1177,14 @@
       }
 
       const upper = (word || "").trim().toUpperCase();
-      bar.classList.remove("hidden");
-      textEl.innerHTML = `<strong class="text-amber-900">${upper}</strong> — <span class="text-stone-400 italic">looking up meaning…</span>`;
+      const requestId = ++latestMeaningRequestId;
 
       const meaning = await fetchWordMeaning(upper);
-      if (!gameState.settings.showMeanings) {
-        bar.classList.add("hidden");
+      if (requestId !== latestMeaningRequestId || !gameState.settings || !gameState.settings.showMeanings) {
         return;
       }
 
+      bar.classList.remove("hidden");
       if (meaning) {
         textEl.innerHTML = `<strong class="text-amber-900">${upper}</strong> — <span>${meaning}</span>`;
       } else {
@@ -1176,6 +1193,7 @@
     }
 
     function resetMeaningBar() {
+      latestMeaningRequestId++;
       const bar = document.getElementById("wordMeaningBar");
       const textEl = document.getElementById("wordMeaningText");
       if (!bar || !textEl) return;
@@ -1250,24 +1268,59 @@
       const upper = word.toUpperCase();
       const lower = word.toLowerCase();
 
-      try {
-        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&max=3`, 2600);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data)) {
-            const exactMatch = data.some(entry => entry && entry.word && entry.word.toUpperCase() === upper);
-            if (exactMatch) return true;
-          }
-        }
-      } catch (e) {}
-
+      // Primary: Free Dictionary API — requires an actual non-proper-noun definition
       try {
         const dictRes = await fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`, 2800);
         if (dictRes.ok) {
           const dictData = await dictRes.json();
-          if (Array.isArray(dictData) && dictData.length > 0) return true;
+          if (Array.isArray(dictData) && dictData.length > 0) {
+            for (const entry of dictData) {
+              if (!Array.isArray(entry.meanings)) continue;
+              for (const m of entry.meanings) {
+                if ((m.partOfSpeech || "").toLowerCase() === "proper noun") continue;
+                if (!Array.isArray(m.definitions)) continue;
+                for (const d of m.definitions) {
+                  if (d && d.definition && !isProperNounDefinition(d.definition)) {
+                    // Cache the verified meaning immediately so it displays instantaneously
+                    const shortDef = formatShortMeaning(d.definition);
+                    if (shortDef) {
+                      wordMeaningsCache[upper] = shortDef;
+                      saveMeaningsCache();
+                    }
+                    return true;
+                  }
+                }
+              }
+            }
+            // Entry exists only as a proper noun (e.g., city, place, or name)
+            return false;
+          }
         } else if (dictRes.status === 404) {
           return false;
+        }
+      } catch (e) {}
+
+      // Fallback (network error/timeout only): Datamuse with parts-of-speech & definitions
+      try {
+        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&md=dp&max=3`, 2600);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            const match = data.find(entry => entry && entry.word && entry.word.toUpperCase() === upper);
+            if (!match) return false;
+            if (Array.isArray(match.tags) && match.tags.includes("prop")) return false;
+            if (!Array.isArray(match.defs) || match.defs.length === 0) return false;
+            const commonDef = match.defs.find(d => !isProperNounDefinition(d));
+            if (commonDef) {
+              const shortDef = formatShortMeaning(commonDef);
+              if (shortDef) {
+                wordMeaningsCache[upper] = shortDef;
+                saveMeaningsCache();
+              }
+              return true;
+            }
+            return false;
+          }
         }
       } catch (e) {}
 
@@ -1289,70 +1342,13 @@
       const spinner = document.getElementById("wordCheckingSpinner");
       if (spinner) spinner.classList.remove("hidden");
       try {
-        const liveResult = await checkLiveDictionaryAPI(clean);
-        if (typeof liveResult === "boolean") {
-          liveDictCache[clean] = liveResult;
-          saveLiveDictCache();
-          return liveResult;
-        }
-      } finally {
-        if (spinner) spinner.classList.add("hidden");
-      }
-
-      return false;
-    }
-
-    // ----------------------------------------------------------------------------
-    // 3. MULTISETS & WORD GENERATION HELPERS
-    // ----------------------------------------------------------------------------
-    function getLetterCounts(word) {
-      const counts = {};
-      for (const ch of word) {
-        counts[ch] = (counts[ch] || 0) + 1;
-      }
-      return counts;
-    }
-
-    function canFormFromPool(word, poolCounts) {
-      const needed = {};
-      for (const ch of word) {
-        needed[ch] = (needed[ch] || 0) + 1;
-        if (!poolCounts[ch] || needed[ch] > poolCounts[ch]) {
-          return false;
-        }
-      }
-      return true;
-    }
-
-    function getValidSubwordsOffline(rootWord) {
-      const poolCounts = getLetterCounts(rootWord);
-      const valid = [];
-      for (const word of OFFLINE_DICTIONARY_SET) {
-        if (word.length >= 3 && word.length <= rootWord.length) {
-          if (canFormFromPool(word, poolCounts)) {
-            valid.push(word);
-          }
-        }
-      }
-      return valid;
-    }
-
-    async function fetchLivePuzzleCandidate(difficulty) {
-      if (!isInternetAvailable()) return null;
-
-      const cfg = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.medium;
-      const targetLen = cfg.rootLenChoices[Math.floor(Math.random() * cfg.rootLenChoices.length)];
-      const alphabet = "ABCDEFGHILMNOPRSTUVW";
-      const seedLetter = alphabet[Math.floor(Math.random() * alphabet.length)];
-      const pattern = `${seedLetter}${"?".repeat(targetLen - 1)}`;
-
-      try {
-        const rootRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${pattern}&md=f&max=60`, 2800);
+        const rootRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${pattern}&md=fp&max=60`, 2800);
         if (!rootRes.ok) return null;
         const rootData = await rootRes.json();
         if (!Array.isArray(rootData) || rootData.length === 0) return null;
 
         const cleanRoots = rootData
+          .filter(item => !(Array.isArray(item.tags) && item.tags.includes("prop")))
           .map(item => (item.word || "").toUpperCase())
           .filter(w => new RegExp(`^[A-Z]{${targetLen}}$`).test(w));
 
@@ -1364,11 +1360,13 @@
         subwordSet.add(chosenRoot);
 
         try {
-          const anagramRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=*&ml=&max=80&rel_ana=${encodeURIComponent(chosenRoot.toLowerCase())}`, 2200);
+          const anagramRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=*&ml=&md=dp&max=80&rel_ana=${encodeURIComponent(chosenRoot.toLowerCase())}`, 2200);
           if (anagramRes.ok) {
             const anaData = await anagramRes.json();
             if (Array.isArray(anaData)) {
               anaData.forEach(item => {
+                if (Array.isArray(item.tags) && item.tags.includes("prop")) return;
+                if (!Array.isArray(item.defs) || !item.defs.some(d => !isProperNounDefinition(d))) return;
                 const w = (item.word || "").toUpperCase();
                 if (/^[A-Z]{3,8}$/.test(w) && canFormFromPool(w, poolCounts)) {
                   subwordSet.add(w);
@@ -1828,25 +1826,6 @@
       }
     }
 
-    function renderWordLengthPills() {
-      const container = document.getElementById("wordLengthHints");
-      if (!container) return;
-      container.innerHTML = "";
-      const sorted = [...gameState.targetWords].sort((a, b) => a.word.length - b.word.length || a.word.localeCompare(b.word));
-
-      for (const item of sorted) {
-        const pill = document.createElement("span");
-        if (item.found) {
-          pill.className = "px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300";
-          pill.textContent = item.word;
-        } else {
-          pill.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/75 text-stone-500 border border-stone-200";
-          pill.textContent = `${item.word.length} letters`;
-        }
-        container.appendChild(pill);
-      }
-    }
-
     let wheelNodeElements = [];
 
     function renderWheel() {
@@ -1921,7 +1900,6 @@
     function renderAll() {
       updateDictionaryStatusUI();
       renderGrid();
-      renderWordLengthPills();
       renderWheel();
       updateStatsUI();
     }
@@ -2209,7 +2187,6 @@
         showWordMeaning(clean);
         saveGameState();
         renderGrid(newlyAnimated, "anim-pop");
-        renderWordLengthPills();
         updateStatsUI();
         checkLevelCompletion();
         return;
@@ -2306,7 +2283,6 @@
       showFeedback("Hint used! 1 letter revealed.", "info");
       saveGameState();
       renderGrid(animatedSet, "anim-hint");
-      renderWordLengthPills();
       updateStatsUI();
       checkLevelCompletion();
     }
