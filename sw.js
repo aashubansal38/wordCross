@@ -1,11 +1,4 @@
-/**
- * WordCross Offline Service Worker
- * - Uses a network-first caching strategy for same-origin app files.
- * - Never intercepts cross-origin APIs (Dictionary, Datamuse, MQTT/Firebase multiplayer).
- * - Automatically cleans up outdated caches whenever CACHE_NAME is bumped.
- */
-
-const CACHE_NAME = 'wordcross-pwa-2026.12.23.03';
+const CACHE_NAME = 'wordcross-pwa-2026.12.23.06';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,20 +7,33 @@ const CORE_ASSETS = [
   './icon-512.png'
 ];
 
-// Install: pre-cache core local assets and activate immediately
+// Install: pre-cache fresh core local assets into the new version cache,
+// and WAIT until the user chooses "Update Now" (do not auto-skipWaiting).
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.all(
         CORE_ASSETS.map((asset) =>
-          cache.add(asset).catch(() => {
-            // Ignore missing optional assets so SW install never fails
-          })
+          fetch(asset, { cache: 'reload' })
+            .then((response) => {
+              if (response && response.status === 200) {
+                return cache.put(asset, response);
+              }
+            })
+            .catch(() => {
+              // Ignore missing optional assets so SW install never fails
+            })
         )
       )
     )
   );
-  self.skipWaiting();
+});
+
+// Listen for explicit user confirmation to activate the waiting update
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 // Activate: remove old caches and take control of open clients right away
@@ -52,26 +58,35 @@ self.addEventListener('fetch', (event) => {
   // Do not intercept external CDNs, dictionary APIs, or live 2-player WebSocket/broker traffic
   if (requestUrl.origin !== self.location.origin) return;
 
-  event.respondWith(
-    fetch(event.request)
-      .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME)
-            .then((cache) => cache.put(event.request, responseClone))
-            .catch(() => {});
-        }
-        return networkResponse;
-      })
-      .catch(async () => {
-        const cachedMatch = await caches.match(event.request);
-        if (cachedMatch) return cachedMatch;
+  // Bypass cache for explicit version-check probes so startup checks always see the latest release
+  if (requestUrl.searchParams.has('vcheck')) {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
 
-        // For page navigations while offline (including ?room=... URLs), serve index.html
-        if (event.request.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
-        return Response.error();
-      })
+  // Cache-first for same-origin app assets so users who decline an update stay on their current version
+  // until they explicitly choose to update.
+  event.respondWith(
+    caches.match(event.request).then((cachedMatch) => {
+      if (cachedMatch) return cachedMatch;
+
+      return fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME)
+              .then((cache) => cache.put(event.request, responseClone))
+              .catch(() => {});
+          }
+          return networkResponse;
+        })
+        .catch(async () => {
+          // For page navigations while offline (including ?room=... URLs), serve index.html
+          if (event.request.mode === 'navigate') {
+            return caches.match('./index.html');
+          }
+          return Response.error();
+        });
+    })
   );
 });

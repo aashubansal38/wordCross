@@ -305,6 +305,15 @@
     .toggle-track.active .toggle-thumb {
       transform: translateX(20px);
     }
+
+    /* 3-Second Auto-Next Button Progress Fill */
+    @keyframes nextBtnFill {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    .anim-next-fill {
+      animation: nextBtnFill 3s linear forwards;
+    }
   </style>
 </head>
 
@@ -341,6 +350,16 @@
         </button>
       </div>
     </header>
+
+    <!-- Persistent "Update Available" Banner Button (shown on Home Screen if user defers update) -->
+    <button id="homeUpdateAvailableBtn"
+      class="hidden btn-tactile w-full mt-2 py-2 px-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold text-xs shadow-md flex items-center justify-between gap-2 shrink-0">
+      <span class="flex items-center gap-2 min-w-0">
+        <i class="fa-solid fa-circle-arrow-up text-amber-300 text-sm shrink-0"></i>
+        <span id="homeUpdateBtnText" class="truncate">Update Available</span>
+      </span>
+      <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold shrink-0">Update</span>
+    </button>
 
     <!-- Center Hero + Stats + Controls -->
     <div class="flex-1 min-h-0 flex flex-col items-center justify-center gap-3.5 sm:gap-5 py-2">
@@ -532,6 +551,16 @@
             <span id="wordPreviewText"></span>
             <i id="wordCheckingSpinner" class="fa-solid fa-circle-notch fa-spin text-xs text-orange-500 hidden"></i>
           </div>
+          <!-- Post-Solve Next Button with 3-Second Loading Fill (Click immediately or auto-clicks at 3s) -->
+          <button id="postSolveNextBtn" type="button"
+            class="hidden relative overflow-hidden btn-tactile h-9 sm:h-10 px-6 rounded-2xl bg-stone-800 text-white font-game text-sm sm:text-base font-bold shadow-lg items-center justify-center gap-2 z-30 min-w-[175px]">
+            <span id="postSolveNextProgress" class="absolute inset-y-0 left-0 bg-gradient-to-r from-orange-500 to-amber-500 w-0 pointer-events-none"></span>
+            <span class="relative z-10 flex items-center gap-2">
+              <span>Next</span>
+              <span id="postSolveNextTimer" class="text-[11px] font-sans font-extrabold bg-black/25 px-1.5 py-0.5 rounded-full">3s</span>
+              <i class="fa-solid fa-arrow-right text-xs"></i>
+            </span>
+          </button>
         </div>
 
         <!-- Circular Letter Wheel with SVG Line Overlay -->
@@ -616,7 +645,7 @@
             <div class="font-bold text-sm text-stone-800 flex items-center gap-1.5">
               <i class="fa-solid fa-code-branch text-sky-500"></i>
               <span>App Version</span>
-              <span id="settingsVersionBadge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold">v2026.12.23.03</span>
+              <span id="settingsVersionBadge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold">v2026.12.23.06</span>
             </div>
             <p id="updateCheckStatus" class="text-xs text-stone-500 mt-0.5">
               WordCross PWA • Synced offline &amp; live
@@ -624,13 +653,100 @@
           </div>
           <button id="checkUpdateBtn" class="btn-tactile px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:border-sky-400 text-stone-700 font-bold text-xs shadow-sm shrink-0 flex items-center gap-1.5">
             <i id="checkUpdateIcon" class="fa-solid fa-arrows-rotate text-sky-600"></i>
-            <span>Update</span>
+            <span>Check</span>
           </button>
         </div>
       </div>
 
       <button id="doneSettingsBtn" class="btn-tactile mt-5 w-full py-2.5 rounded-xl bg-stone-800 text-white font-bold text-sm">
         Done
+      </button>
+    </div>
+  </div>
+
+  <!-- UPDATE AVAILABLE PROMPT MODAL -->
+  <div id="updateAvailableModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-2 border-sky-200">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center text-2xl shadow-lg">
+        <i class="fa-solid fa-cloud-arrow-down"></i>
+      </div>
+      <h3 class="font-game text-2xl font-bold text-stone-800">Update Available!</h3>
+      <p id="updateModalSubtitle" class="text-xs sm:text-sm text-stone-500 mt-1.5">
+        A newer version of WordCross is ready to install.
+      </p>
+
+      <div class="my-4 p-3 rounded-2xl bg-sky-50/80 border border-sky-200 flex items-center justify-center gap-3 text-xs font-bold">
+        <span class="px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-stone-600" id="updateCurrentVerText">v2026.12.23.06</span>
+        <i class="fa-solid fa-arrow-right text-sky-500"></i>
+        <span class="px-2.5 py-1 rounded-lg bg-sky-600 text-white" id="updateLatestVerText">Latest</span>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <button id="acceptUpdateBtn" class="btn-tactile w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2">
+          <i id="acceptUpdateIcon" class="fa-solid fa-arrows-rotate"></i>
+          <span id="acceptUpdateLabel">Update Now</span>
+        </button>
+        <button id="denyUpdateBtn" class="btn-tactile w-full py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-sm">
+          Stay on Older Version
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BONUS WORDS DRAWER / MODAL -->
+  <div id="bonusWordsModal" class="fixed inset-0 bg-stone-900/55 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-amber-200">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-star text-amber-500 text-xl"></i>
+          <h3 class="font-game text-xl font-bold text-stone-800">Bonus Words</h3>
+        </div>
+        <button id="closeBonusModalBtn" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-stone-500 mb-3">
+        Valid English words matching a word length in this puzzle that aren't on the grid count as Bonus Words. Every <strong>10 bonus words</strong> earns <strong>+1 Hint</strong>!
+      </p>
+      <div class="mb-3 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-bold text-amber-900">
+        <span>Progress to next bonus hint:</span>
+        <span id="bonusProgressText">0 / 10</span>
+      </div>
+      <div id="bonusWordsList" class="min-h-[110px] max-h-[220px] overflow-y-auto p-3 rounded-2xl bg-stone-50 border border-stone-200 flex flex-wrap gap-2 content-start">
+        <span class="text-xs text-stone-400 italic">No bonus words discovered in this puzzle yet.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="helpModal" class="fixed inset-0 bg-stone-900/55 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-game text-2xl font-bold text-stone-800">How to Play</h3>
+        <button id="closeHelpModalBtn" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <ul class="space-y-3 text-sm text-stone-600">
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-orange-100 text-orange-600 font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <span><strong>Connect Letters:</strong> Drag your finger or mouse across the letters on the wheel (or type with your keyboard) to spell words.</span>
+        </li>
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-orange-100 text-orange-600 font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <span><strong>Fill the Crossword:</strong> Every word in the grid uses only the letters available on the wheel. Solve all intersecting words to complete the level.</span>
+        </li>
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <span><strong>Hints &amp; Rewards:</strong> Tap the green <strong>Hint</strong> button to reveal a random letter. Completing a puzzle awards <strong>+1 Hint</strong>!</span>
+        </li>
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-600 font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
+          <span><strong>Bonus Words &amp; 2P Live:</strong> Find 10 extra valid words for +1 Hint, or challenge a friend live across two devices!</span>
+        </li>
+      </ul>
+      <button id="gotItBtn" class="btn-tactile mt-6 w-full py-3 rounded-xl bg-stone-800 text-white font-bold text-sm">
+        Got It, Let's Play!
       </button>
     </div>
   </div>
@@ -766,7 +882,7 @@
 
       <!-- Version & Player ID footer -->
       <div class="mt-3 pt-2 border-t border-stone-100 text-[10px] text-stone-400 text-center">
-        <span id="mpVersionText">Live Sync v2026.12.23.03 • Room codes start with E, H, or C</span>
+        <span id="mpVersionText">Live Sync v2026.12.23.06 • Room codes start with E, H, or C</span>
         <div id="mpUserIdFooter" class="hidden mt-0.5 break-all"></div>
       </div>
     </div>
@@ -928,63 +1044,194 @@
   <script>
     /**
      * ============================================================================
-     * 0. PROGRESSIVE WEB APP (PWA) MANIFEST, ICON & SERVICE WORKER SETUP
+     * 0. PROGRESSIVE WEB APP (PWA), VERSIONING & STARTUP UPDATE CHECK
      * ============================================================================
      */
-    // Date-based version format: vYYYY.MM.DD.RR (Year.Month.Day.Revision)
-    const APP_VERSION = "v2026.12.23.03";
+    const APP_VERSION = "v2026.12.23.06";
     let deferredInstallPrompt = null;
+    let swRegistration = null;
+    let pendingLatestVersion = null;
+    let updatePromptDismissed = false;
+    let isApplyingAppUpdate = false;
 
-    // Minimalist full-bleed geometric crossword icon with intersecting words (TOP / WON)
-    function getAppIconSvg() {
-      return `
-        <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-          <rect width="512" height="512" fill="#d97706"/>
-          <g>
-            <!-- Top tile (W) -->
-            <rect x="217" y="125" width="78" height="78" rx="16" fill="#f8fafc"/>
-            <!-- Left tile (T) -->
-            <rect x="125" y="217" width="78" height="78" rx="16" fill="#f8fafc"/>
-            <!-- Right tile (P) -->
-            <rect x="309" y="217" width="78" height="78" rx="16" fill="#f8fafc"/>
-            <!-- Bottom tile (N) -->
-            <rect x="217" y="309" width="78" height="78" rx="16" fill="#f8fafc"/>
-            <!-- Center emerald accent intersection tile (O) -->
-            <rect x="217" y="217" width="78" height="78" rx="16" fill="#10b981"/>
-          </g>
-          <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="800" font-size="48" text-anchor="middle" dominant-baseline="central">
-            <text x="256" y="165" fill="#92400e">W</text>
-            <text x="164" y="257" fill="#92400e">T</text>
-            <text x="256" y="257" fill="#ffffff">O</text>
-            <text x="348" y="257" fill="#92400e">P</text>
-            <text x="256" y="349" fill="#92400e">N</text>
-          </g>
-        </svg>
-      `.trim();
+    function syncVersionBadges() {
+      const settingsBadge = document.getElementById("settingsVersionBadge");
+      const currentVerText = document.getElementById("updateCurrentVerText");
+      const mpVerText = document.getElementById("mpVersionText");
+      if (settingsBadge) settingsBadge.textContent = APP_VERSION;
+      if (currentVerText) currentVerText.textContent = APP_VERSION;
+      if (mpVerText) mpVerText.textContent = `Live Sync ${APP_VERSION} • Room codes start with E, H, or C`;
     }
 
-    function renderIconToPngDataUrl(size, callback) {
-      const svgDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(getAppIconSvg());
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      const img = new Image();
-      img.onload = () => {
-        ctx.drawImage(img, 0, 0, size, size);
-        callback(canvas.toDataURL("image/png"));
-      };
-      img.src = svgDataUrl;
+    function showHomeUpdateBanner(latestVersionLabel) {
+      const banner = document.getElementById("homeUpdateAvailableBtn");
+      const textEl = document.getElementById("homeUpdateBtnText");
+      if (!banner) return;
+      if (textEl) {
+        textEl.textContent = latestVersionLabel
+          ? `Update Available (${latestVersionLabel})`
+          : "New Update Available";
+      }
+      banner.classList.remove("hidden");
+    }
+
+    function openUpdateAvailableModal(latestVersionLabel) {
+      pendingLatestVersion = latestVersionLabel || pendingLatestVersion || "Latest";
+      const modal = document.getElementById("updateAvailableModal");
+      const curEl = document.getElementById("updateCurrentVerText");
+      const latEl = document.getElementById("updateLatestVerText");
+      const subEl = document.getElementById("updateModalSubtitle");
+      if (curEl) curEl.textContent = APP_VERSION;
+      if (latEl) latEl.textContent = pendingLatestVersion;
+      if (subEl) {
+        subEl.textContent = `WordCross ${pendingLatestVersion} is ready. Would you like to update now or remain on ${APP_VERSION}?`;
+      }
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function closeUpdateAvailableModal() {
+      const modal = document.getElementById("updateAvailableModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function notifyUpdateAvailable(latestVersionLabel, forceShowModal = false) {
+      pendingLatestVersion = latestVersionLabel || pendingLatestVersion || "New Version";
+      const statusEl = document.getElementById("updateCheckStatus");
+      if (statusEl) statusEl.textContent = `Update ready (${pendingLatestVersion})`;
+
+      if (forceShowModal || !updatePromptDismissed) {
+        openUpdateAvailableModal(pendingLatestVersion);
+      } else {
+        showHomeUpdateBanner(pendingLatestVersion);
+      }
+    }
+
+    async function fetchRemoteAppVersion() {
+      if (!isInternetAvailable()) return null;
+      if (window.location.protocol !== "https:" && window.location.protocol !== "http:") return null;
+      try {
+        const res = await fetchWithTimeout(`./index.html?vcheck=${Date.now()}`, 3200);
+        if (!res.ok) return null;
+        const htmlText = await res.text();
+        const match = htmlText.match(/const\s+APP_VERSION\s*=\s*"([^"]+)"/);
+        return match && match[1] ? match[1] : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function checkForAppUpdates(isManual = false) {
+      const statusEl = document.getElementById("updateCheckStatus");
+      const iconEl = document.getElementById("checkUpdateIcon");
+      if (isManual) {
+        if (iconEl) iconEl.classList.add("fa-spin");
+        if (statusEl) statusEl.textContent = "Checking for updates...";
+      }
+
+      let foundUpdate = false;
+      let detectedVersion = null;
+
+      try {
+        if (swRegistration) {
+          try {
+            await swRegistration.update();
+          } catch (e) {}
+          if (swRegistration.waiting) {
+            foundUpdate = true;
+          } else if (swRegistration.installing) {
+            swRegistration.installing.addEventListener("statechange", () => {
+              if (swRegistration.waiting) {
+                notifyUpdateAvailable(detectedVersion || pendingLatestVersion || "New Version", isManual);
+              }
+            });
+          }
+        }
+
+        const remoteVer = await fetchRemoteAppVersion();
+        if (remoteVer && remoteVer !== APP_VERSION) {
+          foundUpdate = true;
+          detectedVersion = remoteVer;
+        }
+
+        if (foundUpdate) {
+          notifyUpdateAvailable(detectedVersion || "New Version", isManual);
+        } else if (isManual && statusEl) {
+          statusEl.textContent = `You're up to date (${APP_VERSION})`;
+        }
+      } catch (e) {
+        if (isManual && statusEl) {
+          statusEl.textContent = "Unable to check right now (offline)";
+        }
+      } finally {
+        if (iconEl) iconEl.classList.remove("fa-spin");
+      }
+    }
+
+    async function applyPendingAppUpdate() {
+      if (isApplyingAppUpdate) return;
+      isApplyingAppUpdate = true;
+      const icon = document.getElementById("acceptUpdateIcon");
+      const label = document.getElementById("acceptUpdateLabel");
+      if (icon) icon.classList.add("fa-spin");
+      if (label) label.textContent = "Updating...";
+
+      try {
+        if (swRegistration && swRegistration.waiting) {
+          swRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
+          setTimeout(() => window.location.reload(), 1400);
+          return;
+        }
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if (swRegistration) {
+          await swRegistration.update().catch(() => {});
+        }
+      } catch (e) {}
+      window.location.reload();
     }
 
     function initPWAFeatures() {
-      renderIconToPngDataUrl(512, (pngDataUrl) => {
-        const appleLink = document.getElementById("appleTouchIconLink");
-        if (appleLink) appleLink.href = pngDataUrl;
-      });
+      syncVersionBadges();
+      const appleLink = document.getElementById("appleTouchIconLink");
+      if (appleLink && !appleLink.href) appleLink.href = "./icon-512.png";
 
       if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (isApplyingAppUpdate) {
+            window.location.reload();
+          }
+        });
+
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+          .then((reg) => {
+            swRegistration = reg;
+            if (reg.waiting) {
+              checkForAppUpdates(false);
+            }
+            reg.addEventListener("updatefound", () => {
+              const newWorker = reg.installing;
+              if (!newWorker) return;
+              newWorker.addEventListener("statechange", () => {
+                if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                  checkForAppUpdates(false);
+                }
+              });
+            });
+            setTimeout(() => checkForAppUpdates(false), 1200);
+          })
+          .catch(() => {
+            setTimeout(() => checkForAppUpdates(false), 1200);
+          });
+      } else {
+        setTimeout(() => checkForAppUpdates(false), 1500);
       }
     }
 
@@ -1004,13 +1251,9 @@
 
     /**
      * ============================================================================
-     * WORDCROSS ENGINE — HYBRID OFFLINE + ONLINE LIVE DICTIONARY CROSSWORD APP
+     * 1. OFFLINE DICTIONARY, NON-PLURAL & COMMON-WORD FILTERS
      * ============================================================================
      */
-
-    // ----------------------------------------------------------------------------
-    // 1. EXPANDED EMBEDDED OFFLINE DICTIONARY & ROOT POOLS (NO PLURALS / NO CITIES)
-    // ----------------------------------------------------------------------------
     const RAW_DICTIONARY = `
       ACE ACT ADD AGE AGO AID AIM AIR ALE ALL AND ANT ANY APE ARC ARE ARM ART ASH ASK ATE AWE AXE
       BAD BAG BAN BAR BAT BAY BED BEE BEG BET BID BIG BIN BIT BOG BOW BOX BOY BUD BUG BUN BUS BUT BUY
@@ -1050,7 +1293,7 @@
       KEEN KEEP KEPT KICK KILL KIND KING KISS KITE KNEE KNEW KNIT KNOT KNOW
       LACE LACK LADY LAID LAKE LAMB LAMP LAND LANE LAST LATE LAWN LEAD LEAF LEAN LEAP LEFT LEND LENS LESS LIAR LICK LIED LIFE LIFT LIKE LIME LINE LINK LION LIST LIVE LOAD LOAN LOCK LOFT LONE LONG LOOK LOOP LORD LORE LOSE LOSS LOST LOUD LOVE LUCK LUMP LUNG LURE
       MADE MAID MAIL MAIN MAKE MALE MALL MANE MANY MARK MASK MASS MATE MAZE MEAL MEAN MEAT MEET MELT MENU MERE MESH MILD MILE MILK MILL MIND MINE MINT MISS MIST MODE MOLD MOOD MOON MORE MOST MOVE MUCH MUST MYTH
-      NAIL NAME NEAR NEAT NECK NEED NEST NEWS NEXT NICE NINE NODE NONE NOON NORM NOSE NOTE
+      NAIL NAME NEAR NEAT NECK NEED NEST NEXT NICE NINE NODE NONE NOON NORM NOSE NOTE
       OATH OBEY OKAY ONCE ONLY ONTO OPEN ORAL OVAL OVEN OVER
       PACE PACK PAGE PAID PAIN PAIR PALE PALM PANE PARK PART PASS PAST PATH PEAK PEAR PEEL PEER PICK PIER PILE PINE PINK PIPE PLAN PLAY PLOT PLUG PLUS POEM POET POLE POLL POND POOL POOR PORE PORT POSE POST POUR PRAY PREY PULL PUMP PURE PUSH
       QUIT QUIZ
@@ -1133,37 +1376,24 @@
     `;
 
     const NON_PLURAL_S_WORDS = new Set([
-      "AS", "IS", "US", "BUS", "GAS", "HAS", "HIS", "WAS", "YES", "PLUS", "THUS", "THIS",
-      "LESS", "MESS", "LOSS", "BOSS", "MOSS", "TOSS", "PASS", "MASS", "BASS", "LASS",
-      "GLASS", "GRASS", "CLASS", "PRESS", "DRESS", "CROSS", "CHESS", "BLESS", "STRESS",
-      "GUESS", "GROSS", "FLOSS", "GLOSS", "ABYSS", "LENS", "NEWS", "AXIS", "BIAS", "ALIAS",
-      "BASIS", "CRISIS", "THESIS", "OASIS", "TENNIS", "PELVIS", "DEBRIS", "SERIES", "SPECIES",
-      "FOCUS", "BONUS", "GENUS", "LOTUS", "VIRUS", "MINUS", "SINUS", "STATUS", "CAMPUS",
-      "CIRCUS", "RADIUS", "CACTUS", "FUNGUS", "CHORUS", "CITRUS", "VERSUS", "CANVAS", "ATLAS", "CHAOS"
+      "GAS", "BUS", "HAS", "HIS", "WAS", "YES", "ITS", "PUS", "SIS", "ASS",
+      "ACROSS", "ALIAS", "ALMS", "ALSO", "AMASS", "AMISS", "ATLAS", "AXIS", "BASIS",
+      "BIAS", "BLESS", "BLISS", "BONUS", "BOSS", "BRASS", "CHAOS", "CHESS", "CLASS",
+      "CRASS", "CRISIS", "CROSS", "DOES", "DRESS", "FOCUS", "GENUS", "GLASS", "GLOSS",
+      "GRASS", "GROSS", "GUESS", "LENS", "LESS", "LOSS", "LOTUS", "MASS", "MESS",
+      "MINUS", "MISS", "MOSS", "MUCUS", "NEXUS", "OASIS", "PASS", "PLUS", "PRESS",
+      "SERIES", "STATUS", "STRESS", "SWISS", "TENNIS", "TEXAS", "THESIS", "THIS",
+      "THUS", "TOSS", "TRUSS", "VERSUS", "VIRUS", "CANVAS", "CHORUS", "CIRCUS",
+      "CAMPUS", "CACTUS", "CENSUS", "ETHOS", "FETUS", "FUNGUS", "HUMUS", "LUPUS",
+      "MANTIS", "PAVIS", "PELVIS", "RADIUS", "SINUS", "STYLUS", "TONGUE", "VENUS",
+      "ALWAYS", "NEWS", "ODDS", "BASS", "BESS", "FESS", "FOSS", "FUSS", "HISS",
+      "JESS", "KISS", "LASS", "LISS", "MUSS", "NESS", "PISS", "PUSS", "ROSS", "SISS",
+      "TASS", "TESS", "VASS", "WUSS", "ARABIS", "HYBRIS", "IBIS", "IRIS", "KUDOS",
+      "LOGOS", "MARS", "METIS", "PATHOS", "PHOBOS", "POLIS", "PUBIS", "SEPSIS",
+      "SIBYL", "SIRES", "TOPAZ", "WALRUS"
     ]);
 
-    function isLikelyPluralWord(word, dictSet = null) {
-      const upper = (word || "").trim().toUpperCase();
-      if (upper.length < 4 || !upper.endsWith("S")) return false;
-      if (NON_PLURAL_S_WORDS.has(upper)) return false;
-      if (upper.endsWith("SS") || upper.endsWith("US") || upper.endsWith("IS")) return false;
-
-      if (dictSet) {
-        if (upper.endsWith("IES") && upper.length >= 5 && dictSet.has(upper.slice(0, -3) + "Y")) {
-          return true;
-        }
-        if (upper.endsWith("ES") && upper.length >= 4) {
-          const base2 = upper.slice(0, -2);
-          const base1 = upper.slice(0, -1);
-          if (dictSet.has(base2) || dictSet.has(base1)) return true;
-        }
-        const singular = upper.slice(0, -1);
-        if (dictSet.has(singular)) return true;
-      }
-      return false;
-    }
-
-    const RAW_OFFLINE_SET = new Set(
+    const OFFLINE_RAW_SET = new Set(
       RAW_DICTIONARY.trim()
         .split(/\s+/)
         .map(w => w.trim().toUpperCase())
@@ -1171,31 +1401,71 @@
     );
 
     const EXTRA_OFFLINE_WORDS = [
-      "TRACE", "CRATE", "REACT", "CATER", "CARET", "STARE", "ASTER",
-      "SPARE", "PARSE", "STRAP", "STEAL", "STALE", "LEAST", "SLATE",
-      "STONE", "ONSET", "HEART", "EARTH", "HATER", "STEAM", "TRAIN",
-      "PAINT", "PLAIN", "PLANT", "SPEAR", "CRANE", "NACRE", "DREAM",
-      "ARMED", "SPARK", "CROWN", "GROWN", "WRONG", "THORN", "NORTH",
-      "SHORT", "SPORT", "STORE", "SORT", "STAR", "CART", "CAST", "SCAT",
-      "CARE", "RACE", "ACRE", "EARN", "NEAR", "REAR", "RARE", "AREA",
-      "TEAR", "RATE", "TARE", "SEAT", "EAST", "SATE", "LATE", "TALE",
-      "TEAL", "SALE", "SEAL", "PART", "TRAP", "TARP", "RAPT", "PAST",
-      "SPAT", "STEP", "PEST", "PEAR", "REAP", "PARE", "PALE", "LEAP",
-      "PEAL", "PLEA", "PLAN", "PANT", "TAPE", "PEAT", "PATE", "NEAT",
-      "ANTE", "TAME", "TEAM", "MEAT", "MATE", "STEM", "TIME", "ITEM",
-      "MITE", "EMIT", "TIER", "TIRE", "RITE", "SITE", "RISE", "SIRE",
-      "REST", "SENT", "NEST", "NOTE", "TONE", "NOSE", "BARE", "BEAR",
-      "BEAT", "BETA", "BATE", "BOAT", "COAT", "TACO", "COST", "TORN",
-      "RENT", "TERN", "FERN", "TURN", "RUNT", "BURN", "CURB", "CRIB",
-      "BRIM", "TRIM", "GRIM", "GRIN", "RING", "SING", "SIGN", "SONG",
-      "LONG", "ALONG", "ANGLE", "ANGEL", "GLEAN"
+      "TRACE", "CRATE", "REACT", "CATER", "CARET", "STARE", "ASTER", "SPARE", "PARSE", "STRAP",
+      "STEAL", "STALE", "LEAST", "SLATE", "STONE", "ONSET", "HEART", "EARTH", "HATER", "STEAM",
+      "TRAIN", "PAINT", "PLAIN", "PLANT", "SPEAR", "CRANE", "DREAM", "ARMED", "SPARK", "CROWN",
+      "GROWN", "WRONG", "THORN", "NORTH", "SHORT", "SPORT", "STORE", "SORT", "STAR", "CART",
+      "CAST", "SCAT", "CARE", "RACE", "ACRE", "EARN", "NEAR", "REAR", "RARE", "AREA", "TEAR",
+      "RATE", "TARE", "SEAT", "EAST", "SATE", "LATE", "TALE", "TEAL", "SALE", "SEAL", "PART",
+      "TRAP", "TARP", "RAPT", "PAST", "SPAT", "STEP", "PEST", "PEAR", "REAP", "PARE", "PALE",
+      "LEAP", "PEAL", "PLEA", "PLAN", "PANT", "TAPE", "PEAT", "PATE", "NEAT", "ANTE", "TAME",
+      "TEAM", "MEAT", "MATE", "STEM", "TIME", "ITEM", "MITE", "EMIT", "TIER", "TIRE", "RITE",
+      "SITE", "RISE", "SIRE", "REST", "SENT", "NEST", "NOTE", "TONE", "NOSE", "BARE", "BEAR",
+      "BEAT", "BETA", "BATE", "BOAT", "COAT", "TACO", "COST", "TORN", "RENT", "TERN", "FERN",
+      "TURN", "RUNT", "BURN", "CURB", "CRIB", "BRIM", "TRIM", "GRIM", "GRIN", "RING", "SING",
+      "SIGN", "SONG", "LONG", "ALONG", "ANGLE", "ANGEL", "GLEAN"
     ];
     EXTRA_OFFLINE_WORDS.forEach(w => {
-      if (/^[A-Z]{3,8}$/.test(w)) RAW_OFFLINE_SET.add(w);
+      if (/^[A-Z]{3,8}$/.test(w)) OFFLINE_RAW_SET.add(w);
     });
 
+    function isLikelyPluralWord(word) {
+      const upper = (word || "").toUpperCase();
+      if (!upper.endsWith("S") || upper.length < 4) return false;
+      if (NON_PLURAL_S_WORDS.has(upper)) return false;
+      if (upper.endsWith("SS") || upper.endsWith("US") || upper.endsWith("IS") || upper.endsWith("OS")) return false;
+
+      if (upper.endsWith("IES") && upper.length >= 5) {
+        const stemY = upper.slice(0, -3) + "Y";
+        if (OFFLINE_RAW_SET.has(stemY)) return true;
+      }
+      if (upper.endsWith("ES") && upper.length >= 4) {
+        const stemNoEs = upper.slice(0, -2);
+        if (OFFLINE_RAW_SET.has(stemNoEs)) return true;
+      }
+      const stemNoS = upper.slice(0, -1);
+      if (OFFLINE_RAW_SET.has(stemNoS)) return true;
+
+      return false;
+    }
+
+    function isPluralDefinition(defText) {
+      if (!defText) return false;
+      const lower = defText.trim().toLowerCase();
+      return (
+        /^plural\s+(form\s+)?of\b/.test(lower) ||
+        /^third[- ]person\s+singular\b/.test(lower) ||
+        /^present\s+indicative\s+third/.test(lower) ||
+        /^inflection\s+of\b/.test(lower)
+      );
+    }
+
+    function isProperNounDefinition(defText, partOfSpeech = "") {
+      if (partOfSpeech && partOfSpeech.toLowerCase().includes("proper")) return true;
+      if (!defText) return false;
+      const lower = defText.trim().toLowerCase();
+      const properPatterns = [
+        /\b(a|the)\s+(city|town|village|municipality|borough|county|province|state|country|nation|republic|kingdom|capital|district|commune|parish|suburb|river|lake|mountain|island|sea|ocean|region|territory|peninsula)\s+(in|of|near|on)\b/,
+        /\b(given name|surname|family name|male given name|female given name|forename|patronynic|toponym)\b/,
+        /\b(brand name|trademark|acronym|initialism|abbreviation of)\b/,
+        /\b(a|an)\s+[a-z]+\s+(city|town|river|state|country|surname|given name)\b/,
+        /^(a|the)\s+(capital|largest city|port city|county seat)\s+of\b/
+      ];
+      return properPatterns.some(re => re.test(lower));
+    }
+
     const OFFLINE_DICTIONARY_SET = new Set(
-      Array.from(RAW_OFFLINE_SET).filter(w => !isLikelyPluralWord(w, RAW_OFFLINE_SET))
+      Array.from(OFFLINE_RAW_SET).filter(w => !isLikelyPluralWord(w))
     );
 
     const ROOT_POOLS = {
@@ -1224,113 +1494,84 @@
       hard:   { minLetters: 7, maxLetters: 8, rootLenChoices: [7, 8], minWords: 7, maxWords: 12, label: "Hard" }
     };
 
-    // ----------------------------------------------------------------------------
-    // 2. HYBRID LIVE DICTIONARY CACHE, PROPER-NOUN / PLURAL FILTER & MEANINGS
-    // ----------------------------------------------------------------------------
+    /**
+     * ============================================================================
+     * 2. HYBRID LIVE DICTIONARY, WORD MEANING (SILENT 2-LINE) & SETTINGS
+     * ============================================================================
+     */
     const LIVE_CACHE_STORAGE_KEY = "wordcross_live_dict_cache_v5";
-    const MEANINGS_CACHE_STORAGE_KEY = "wordcross_meanings_cache_v3";
-    let liveDictCache = {};
-    let meaningsCache = {};
+    const MEANINGS_CACHE_KEY = "wordcross_meanings_cache_v5";
+    const SETTINGS_STORAGE_KEY = "wordcross_settings_v1";
 
-    const OFFLINE_MEANINGS = {
-      STAR: "A glowing celestial body in the night sky",
+    let liveDictCache = {};
+    let wordMeaningsCache = {};
+    let appSettings = { showWordMeaning: true };
+    let activeMeaningLookupToken = 0;
+
+    const BUILTIN_SHORT_MEANINGS = {
+      STAR: "A bright luminous celestial body in the night sky",
       TEAM: "A group of people working together toward a goal",
       CARE: "Serious attention, concern, or protection",
       LATE: "Happening after the expected or usual time",
-      PART: "A piece or segment of a larger whole",
-      TONE: "A musical sound or quality of voice",
+      PART: "A piece or segment that makes up a whole",
+      TONE: "A musical sound or the quality of a voice",
       READ: "To look at and understand written words",
-      SALE: "The exchange of goods or services for money",
-      BEAR: "A large furry mammal; or to carry and endure",
+      SALE: "The exchange of a product or service for money",
+      BEAR: "A large furry mammal, or to carry and endure",
       LINE: "A long narrow mark, stroke, or row",
-      POSE: "To assume a particular posture or ask a question",
       TIME: "The ongoing sequence of moments and events",
-      PACE: "Speed of walking, running, or progress",
-      ROSE: "A fragrant flowering shrub; past tense of rise",
-      MINT: "A fresh aromatic herb; or a place making coins",
+      ROSE: "A fragrant flowering shrub with thorny stems",
+      MINT: "An aromatic herb, or a place where coins are made",
       HEAT: "Warmth or high temperature",
-      LEAD: "To guide or direct; a heavy gray metal",
-      STOP: "To cease moving or bring to an end",
-      FACE: "The front part of the head; to confront",
-      GAME: "A structured form of play or competition",
-      PLAN: "A detailed proposal for achieving something",
-      WORD: "A unit of language that carries meaning",
-      HAND: "The end part of the arm used for grasping",
-      GOLD: "A precious yellow metallic element",
-      TRACE: "A tiny mark or sign left behind; to follow",
-      CRATE: "A sturdy wooden or plastic shipping box",
-      REACT: "To respond to an action or stimulus",
-      CATER: "To provide food and service for an event",
-      EARTH: "The planet we live on; soil or ground",
-      HEART: "The organ that pumps blood; core or center",
-      STEAM: "Hot water vapor produced by boiling",
-      STONE: "Hard solid mineral matter; a rock",
-      TRAIN: "Connected rail cars; or to practice a skill",
-      PLANT: "A living organism that grows in soil",
-      SPEAR: "A long shaft with a pointed tip",
-      CRANE: "A tall wading bird; or a lifting machine",
-      SLATE: "A fine-grained gray rock; a clean record",
-      LIGHT: "Brightness that makes things visible; not heavy",
-      DREAM: "Images and thoughts during sleep; an ambition",
-      SPARK: "A tiny fiery particle; a sudden flash of inspiration",
+      GOLD: "A precious shiny yellow metallic element",
+      TRACE: "A tiny mark or sign left behind",
+      EARTH: "Our home planet, or the soil on the ground",
+      STEAM: "Hot vapor into which water turns when boiled",
+      STONE: "Hard solid nonmetallic mineral rock",
+      HEART: "The muscular organ that pumps blood, or deep affection",
+      TRAIN: "Connected railway cars, or to practice a skill",
+      PLANT: "A living green organism that grows in soil",
+      CRANE: "A tall wading bird, or a machine for lifting heavy loads",
+      SLATE: "A fine-grained dark gray rock used for roofs or writing",
+      LIGHT: "Natural brightness that makes things visible",
+      DREAM: "Images and thoughts experienced while asleep",
+      SPARK: "A tiny glowing particle of fire or inspiration",
       CROWN: "A royal headpiece worn by a monarch",
-      PARE: "To trim away the outer skin or edge of something",
-      PEAR: "A sweet bell-shaped orchard fruit",
-      REAP: "To harvest a crop or receive a reward",
-      MUG: "A sturdy cup with a handle for hot drinks",
-      GUM: "Chewy confection; or firm tissue around teeth",
-      SUM: "The total obtained by adding numbers together",
-      RATE: "A measure, speed, or price per unit",
-      TEAR: "A drop from the eye; or to pull apart",
-      SEAT: "A place designed for sitting",
-      EAST: "The compass direction where the sun rises",
-      TALE: "A story or imaginative account of events",
-      SEAL: "A marine mammal; or to close tightly",
-      TRAP: "A device for catching; a clever trick",
-      PAST: "Time that has already gone by",
-      STEP: "A movement made by lifting and placing the foot",
-      PALE: "Light in color or lacking brightness",
-      LEAP: "To jump high or spring forward",
-      TAPE: "A narrow strip used for binding or recording",
-      NEAT: "Clean, tidy, and well arranged",
-      TAME: "Gentle and trained; not wild",
-      MEAT: "Edible animal flesh used as food",
-      MATE: "A close companion, partner, or match",
-      STEM: "The main stalk supporting a plant",
-      ITEM: "An individual object or entry in a list",
-      TIRE: "A rubber wheel covering; or to grow weary",
-      SITE: "A specific location or area",
-      RISE: "To move upward or get up",
-      REST: "Relaxation, sleep, or the remaining part",
-      NEST: "A structure built by birds for their eggs",
-      NOTE: "A brief written message or musical pitch",
-      NOSE: "The facial feature used for smelling and breathing",
-      BOAT: "A small vessel for traveling on water",
-      COAT: "An outer garment worn for warmth",
-      COST: "The price required to buy or do something",
-      RENT: "Payment made to use property temporarily",
-      TURN: "To rotate or change direction",
-      BURN: "To be on fire or scorch with heat",
-      RING: "A circular band; or a bell-like sound",
-      SING: "To make musical sounds with the voice",
-      SIGN: "A symbol, notice, or gesture conveying info",
-      SONG: "A short musical piece with lyrics",
-      LONG: "Measuring a great distance or duration",
-      ANGLE: "The space formed between two meeting lines",
-      ANGEL: "A benevolent spiritual being; a kind person",
-      MASTER: "A person with complete skill or control",
-      STREAM: "A small flowing river; a steady flow",
-      PLANET: "A large celestial body orbiting a star",
-      GARDEN: "A piece of ground for growing flowers or food",
-      CASTLE: "A large fortified medieval residence",
-      SILVER: "A shiny precious grayish-white metal",
-      SPRING: "The season after winter; a coiled metal wire",
-      BRIDGE: "A structure built to span over an obstacle",
-      FOREST: "A large area covered densely with trees",
-      MARKET: "A place where goods are bought and sold",
-      TRAVEL: "To journey from one place to another",
-      WONDER: "A feeling of amazement or curiosity"
+      MUG: "A large sturdy cup with a handle for hot drinks",
+      GUM: "Soft tissue around teeth, or chewy flavored resin",
+      SUM: "The total amount obtained by adding numbers together",
+      PARE: "To trim away the outer skin or edge of something"
     };
+
+    function loadAppSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            appSettings = { ...appSettings, ...parsed };
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveAppSettings() {
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings));
+      } catch (e) {}
+    }
+
+    function updateSettingsUI() {
+      const toggleBtn = document.getElementById("meaningToggleBtn");
+      const meaningBar = document.getElementById("wordMeaningBar");
+      if (toggleBtn) {
+        toggleBtn.classList.toggle("active", Boolean(appSettings.showWordMeaning));
+        toggleBtn.setAttribute("aria-checked", String(Boolean(appSettings.showWordMeaning)));
+      }
+      if (meaningBar && !appSettings.showWordMeaning) {
+        meaningBar.classList.add("hidden");
+      }
+    }
 
     function loadLiveDictCache() {
       try {
@@ -1341,6 +1582,15 @@
         }
       } catch (e) {
         liveDictCache = {};
+      }
+      try {
+        const mRaw = localStorage.getItem(MEANINGS_CACHE_KEY);
+        if (mRaw) {
+          const mParsed = JSON.parse(mRaw);
+          if (mParsed && typeof mParsed === "object") wordMeaningsCache = mParsed;
+        }
+      } catch (e) {
+        wordMeaningsCache = {};
       }
     }
 
@@ -1354,25 +1604,13 @@
       } catch (e) {}
     }
 
-    function loadMeaningsCache() {
-      try {
-        const raw = localStorage.getItem(MEANINGS_CACHE_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") meaningsCache = parsed;
-        }
-      } catch (e) {
-        meaningsCache = {};
-      }
-    }
-
     function saveMeaningsCache() {
       try {
-        const keys = Object.keys(meaningsCache);
+        const keys = Object.keys(wordMeaningsCache);
         if (keys.length > 1500) {
-          keys.slice(0, keys.length - 1200).forEach(k => delete meaningsCache[k]);
+          keys.slice(0, keys.length - 1200).forEach(k => delete wordMeaningsCache[k]);
         }
-        localStorage.setItem(MEANINGS_CACHE_STORAGE_KEY, JSON.stringify(meaningsCache));
+        localStorage.setItem(MEANINGS_CACHE_KEY, JSON.stringify(wordMeaningsCache));
       } catch (e) {}
     }
 
@@ -1413,94 +1651,83 @@
       }
     }
 
-    function isProperNounDefinition(defText) {
-      if (!defText) return false;
-      const lower = defText.toLowerCase();
-      return /\b(a city in|city in|town in|village in|capital of|river in|state in|province in|county in|municipality in|district in|region in|country in|island in|mountain in|given name|male given name|female given name|surname|proper noun|nickname for|short form of)\b/.test(lower);
-    }
-
-    function isPluralDefinition(defText) {
-      if (!defText) return false;
-      const lower = defText.toLowerCase().trim();
-      return /^(plural of|plural form of|third-person singular simple present indicative form of)\b/.test(lower);
-    }
-
     function formatShortMeaning(rawDef) {
       if (!rawDef) return "";
-      let text = String(rawDef)
-        .replace(/^\([^)]*\)\s*/g, "")
+      let clean = String(rawDef)
+        .replace(/\([^)]*\)/g, "")
         .replace(/\s+/g, " ")
         .trim();
+      clean = clean.replace(/[.!?]+$/, "");
 
-      // Prefer the first clean sentence or clause without mid-word truncation
-      const sentenceSplit = text.split(/[.;]/)[0].trim();
-      if (sentenceSplit.length >= 14 && sentenceSplit.length <= 105) {
-        text = sentenceSplit;
-      } else if (text.length > 105) {
-        const commaSplit = text.split(",")[0].trim();
-        if (commaSplit.length >= 16 && commaSplit.length <= 105) {
-          text = commaSplit;
+      if (clean.length > 96) {
+        const semiParts = clean.split(/[;]/).map(s => s.trim()).filter(Boolean);
+        if (semiParts[0] && semiParts[0].length >= 16 && semiParts[0].length <= 96) {
+          clean = semiParts[0];
         } else {
-          const cut = text.slice(0, 102);
-          const lastSpace = cut.lastIndexOf(" ");
-          text = (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim();
+          const commaParts = clean.split(",").map(s => s.trim()).filter(Boolean);
+          let acc = commaParts[0] || clean;
+          for (let i = 1; i < commaParts.length; i++) {
+            const next = `${acc}, ${commaParts[i]}`;
+            if (next.length <= 94) acc = next;
+            else break;
+          }
+          clean = acc;
         }
       }
-
-      if (!text) return "";
-      return text.charAt(0).toUpperCase() + text.slice(1);
+      if (clean.length > 105) {
+        clean = clean.slice(0, 102).replace(/\s+\S*$/, "") + "…";
+      }
+      return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "";
     }
 
     function pickBestConciseMeaning(entries) {
       if (!Array.isArray(entries)) return "";
       const candidates = [];
       for (const entry of entries) {
-        if (!entry || !Array.isArray(entry.meanings)) continue;
-        for (const meaning of entry.meanings) {
-          if (!meaning || !Array.isArray(meaning.definitions)) continue;
-          for (const d of meaning.definitions) {
-            if (!d || !d.definition) continue;
-            if (isProperNounDefinition(d.definition) || isPluralDefinition(d.definition)) continue;
-            const formatted = formatShortMeaning(d.definition);
-            if (formatted.length >= 8) {
-              candidates.push(formatted);
-            }
+        if (!Array.isArray(entry.meanings)) continue;
+        for (const m of entry.meanings) {
+          const pos = m.partOfSpeech || "";
+          if (!Array.isArray(m.definitions)) continue;
+          for (const d of m.definitions) {
+            const text = d && d.definition ? d.definition.trim() : "";
+            if (!text) continue;
+            if (isProperNounDefinition(text, pos) || isPluralDefinition(text)) continue;
+            const formatted = formatShortMeaning(text);
+            if (formatted.length >= 10) candidates.push(formatted);
           }
         }
       }
       if (candidates.length === 0) return "";
       candidates.sort((a, b) => a.length - b.length);
-      return candidates[0];
+      return candidates.find(c => c.length >= 16 && c.length <= 88) || candidates[0];
     }
 
     async function checkLiveDictionaryAPI(word) {
       const upper = word.toUpperCase();
       const lower = word.toLowerCase();
 
-      if (isLikelyPluralWord(upper, OFFLINE_DICTIONARY_SET)) {
-        return false;
-      }
+      if (isLikelyPluralWord(upper)) return false;
 
-      // Primary: Free Dictionary API (requires a real non-proper-noun, non-plural definition)
       try {
         const dictRes = await fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`, 2800);
         if (dictRes.ok) {
           const dictData = await dictRes.json();
-          const bestMeaning = pickBestConciseMeaning(dictData);
-          if (bestMeaning) {
-            meaningsCache[upper] = bestMeaning;
-            saveMeaningsCache();
-            return true;
+          if (Array.isArray(dictData) && dictData.length > 0) {
+            const bestMeaning = pickBestConciseMeaning(dictData);
+            if (bestMeaning) {
+              wordMeaningsCache[upper] = bestMeaning;
+              saveMeaningsCache();
+              return true;
+            }
+            return false;
           }
-          return false;
         } else if (dictRes.status === 404) {
           return false;
         }
       } catch (e) {}
 
-      // Fallback: Datamuse with part-of-speech & definition metadata (rejects proper nouns & plurals)
       try {
-        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&md=dp&max=5`, 2600);
+        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&md=pd&max=3`, 2600);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data)) {
@@ -1513,13 +1740,11 @@
                 .map(d => d.replace(/^[a-z]+\t/i, "").trim())
                 .find(d => d && !isProperNounDefinition(d) && !isPluralDefinition(d));
               if (validDef) {
-                const formatted = formatShortMeaning(validDef);
-                if (formatted) {
-                  meaningsCache[upper] = formatted;
-                  saveMeaningsCache();
-                }
+                wordMeaningsCache[upper] = formatShortMeaning(validDef);
+                saveMeaningsCache();
                 return true;
               }
+              return false;
             }
           }
         }
@@ -1531,7 +1756,7 @@
     async function isValidWord(word) {
       const clean = (word || "").trim().toUpperCase();
       if (!/^[A-Z]{3,8}$/.test(clean)) return false;
-      if (isLikelyPluralWord(clean, OFFLINE_DICTIONARY_SET)) return false;
+      if (isLikelyPluralWord(clean)) return false;
 
       if (OFFLINE_DICTIONARY_SET.has(clean)) return true;
 
@@ -1557,45 +1782,49 @@
       return false;
     }
 
-    // ----------------------------------------------------------------------------
-    // 2B. SILENT WORD MEANING / SYNONYM FETCHER & 2-LINE FITTER
-    // ----------------------------------------------------------------------------
-    let meaningRequestToken = 0;
-
-    function resetMeaningBar() {
-      const textEl = document.getElementById("wordMeaningText");
+    function fitMeaningToTwoLines(textEl) {
       if (!textEl) return;
       textEl.style.fontSize = "";
-      textEl.textContent = "Form a word to see its meaning or synonym.";
-    }
-
-    function fitMeaningToTwoLines() {
-      const textEl = document.getElementById("wordMeaningText");
-      if (!textEl) return;
-      textEl.style.fontSize = "12px";
-      const sizes = [12, 11.2, 10.5];
-      for (const sz of sizes) {
-        textEl.style.fontSize = `${sz}px`;
-        if (textEl.scrollHeight <= 38) break;
+      let fontSize = 12;
+      textEl.style.fontSize = `${fontSize}px`;
+      const maxTwoLineHeight = fontSize * 1.45 * 2 + 4;
+      let guard = 0;
+      while (textEl.scrollHeight > maxTwoLineHeight && fontSize > 9.5 && guard < 8) {
+        fontSize -= 0.5;
+        textEl.style.fontSize = `${fontSize}px`;
+        guard++;
       }
     }
 
-    async function fetchWordMeaningText(word) {
+    function renderMeaningBar(word, meaning) {
+      if (!appSettings.showWordMeaning || !meaning) return;
+      const bar = document.getElementById("wordMeaningBar");
+      const textEl = document.getElementById("wordMeaningText");
+      if (!bar || !textEl) return;
+
+      textEl.innerHTML = `<strong class="font-extrabold text-amber-900">${word}</strong> — ${meaning}`;
+      bar.classList.remove("hidden");
+      requestAnimationFrame(() => fitMeaningToTwoLines(textEl));
+    }
+
+    async function fetchWordMeaningSilently(word) {
       const upper = (word || "").trim().toUpperCase();
       if (!upper) return "";
 
-      if (meaningsCache[upper]) return meaningsCache[upper];
-      if (OFFLINE_MEANINGS[upper]) return OFFLINE_MEANINGS[upper];
+      if (wordMeaningsCache[upper]) return wordMeaningsCache[upper];
+      if (BUILTIN_SHORT_MEANINGS[upper]) {
+        wordMeaningsCache[upper] = BUILTIN_SHORT_MEANINGS[upper];
+        return BUILTIN_SHORT_MEANINGS[upper];
+      }
       if (!isInternetAvailable()) return "";
 
-      const lower = upper.toLowerCase();
       try {
-        const dictRes = await fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`, 2600);
-        if (dictRes.ok) {
-          const dictData = await dictRes.json();
-          const best = pickBestConciseMeaning(dictData);
+        const res = await fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(upper.toLowerCase())}`, 2600);
+        if (res.ok) {
+          const data = await res.json();
+          const best = pickBestConciseMeaning(data);
           if (best) {
-            meaningsCache[upper] = best;
+            wordMeaningsCache[upper] = best;
             saveMeaningsCache();
             return best;
           }
@@ -1603,24 +1832,18 @@
       } catch (e) {}
 
       try {
-        const synRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&md=d&max=3`, 2400);
-        if (synRes.ok) {
-          const synData = await synRes.json();
-          const match = Array.isArray(synData)
-            ? synData.find(item => item && item.word && item.word.toUpperCase() === upper)
-            : null;
-          if (match && Array.isArray(match.defs)) {
-            const validDef = match.defs
-              .map(d => d.replace(/^[a-z]+\t/i, "").trim())
-              .find(d => d && !isProperNounDefinition(d) && !isPluralDefinition(d));
-            if (validDef) {
-              const formatted = formatShortMeaning(validDef);
-              if (formatted) {
-                meaningsCache[upper] = formatted;
-                saveMeaningsCache();
-                return formatted;
-              }
-            }
+        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(upper.toLowerCase())}&md=d&max=1`, 2400);
+        if (res.ok) {
+          const data = await res.json();
+          const defs = data && data[0] && Array.isArray(data[0].defs) ? data[0].defs : [];
+          const cleanDef = defs
+            .map(d => d.replace(/^[a-z]+\t/i, "").trim())
+            .find(d => d && !isProperNounDefinition(d) && !isPluralDefinition(d));
+          if (cleanDef) {
+            const formatted = formatShortMeaning(cleanDef);
+            wordMeaningsCache[upper] = formatted;
+            saveMeaningsCache();
+            return formatted;
           }
         }
       } catch (e) {}
@@ -1629,23 +1852,29 @@
     }
 
     async function showWordMeaning(word) {
-      if (!gameState.settings || !gameState.settings.showMeanings) return;
+      if (!appSettings.showWordMeaning) return;
       const upper = (word || "").trim().toUpperCase();
       if (!upper) return;
 
-      const token = ++meaningRequestToken;
-      const meaning = await fetchWordMeaningText(upper);
-      if (token !== meaningRequestToken || !meaning) return;
-
-      const textEl = document.getElementById("wordMeaningText");
-      if (!textEl) return;
-      textEl.innerHTML = `<strong class="text-amber-900">${upper}</strong> — ${meaning}`;
-      fitMeaningToTwoLines();
+      const lookupToken = ++activeMeaningLookupToken;
+      const meaning = await fetchWordMeaningSilently(upper);
+      if (lookupToken !== activeMeaningLookupToken) return;
+      if (meaning && appSettings.showWordMeaning) {
+        renderMeaningBar(upper, meaning);
+      }
     }
 
-    // ----------------------------------------------------------------------------
-    // 3. MULTISETS & WORD GENERATION HELPERS
-    // ----------------------------------------------------------------------------
+    function resetMeaningBar() {
+      activeMeaningLookupToken++;
+      const bar = document.getElementById("wordMeaningBar");
+      if (bar) bar.classList.add("hidden");
+    }
+
+    /**
+     * ============================================================================
+     * 3. MULTISETS & WORD GENERATION HELPERS
+     * ============================================================================
+     */
     function getLetterCounts(word) {
       const counts = {};
       for (const ch of word) {
@@ -1670,7 +1899,7 @@
       const valid = [];
       for (const word of OFFLINE_DICTIONARY_SET) {
         if (word.length >= 3 && word.length <= rootWord.length) {
-          if (canFormFromPool(word, poolCounts) && !isLikelyPluralWord(word, OFFLINE_DICTIONARY_SET)) {
+          if (canFormFromPool(word, poolCounts)) {
             valid.push(word);
           }
         }
@@ -1699,7 +1928,7 @@
             return !tags.includes("prop");
           })
           .map(item => (item.word || "").toUpperCase())
-          .filter(w => new RegExp(`^[A-Z]{${targetLen}}$`).test(w) && !isLikelyPluralWord(w, OFFLINE_DICTIONARY_SET));
+          .filter(w => new RegExp(`^[A-Z]{${targetLen}}$`).test(w) && !isLikelyPluralWord(w));
 
         if (cleanRoots.length === 0) return null;
 
@@ -1708,28 +1937,7 @@
         const subwordSet = new Set(getValidSubwordsOffline(chosenRoot));
         subwordSet.add(chosenRoot);
 
-        try {
-          const anagramRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=*&md=p&max=80&rel_ana=${encodeURIComponent(chosenRoot.toLowerCase())}`, 2200);
-          if (anagramRes.ok) {
-            const anaData = await anagramRes.json();
-            if (Array.isArray(anaData)) {
-              anaData.forEach(item => {
-                const tags = Array.isArray(item.tags) ? item.tags : [];
-                if (tags.includes("prop")) return;
-                const w = (item.word || "").toUpperCase();
-                if (/^[A-Z]{3,8}$/.test(w) && canFormFromPool(w, poolCounts) && !isLikelyPluralWord(w, OFFLINE_DICTIONARY_SET)) {
-                  subwordSet.add(w);
-                  liveDictCache[w] = true;
-                }
-              });
-            }
-          }
-        } catch (e) {}
-
-        liveDictCache[chosenRoot] = true;
-        saveLiveDictCache();
-
-        const validSubwords = Array.from(subwordSet);
+        const validSubwords = Array.from(subwordSet).filter(w => !isLikelyPluralWord(w));
         if (validSubwords.length >= cfg.minWords) {
           return { rootWord: chosenRoot, subwords: validSubwords, source: "live" };
         }
@@ -1748,9 +1956,11 @@
       return copy;
     }
 
-    // ----------------------------------------------------------------------------
-    // 4. PROCEDURAL INTERSECTING CROSSWORD GENERATOR
-    // ----------------------------------------------------------------------------
+    /**
+     * ============================================================================
+     * 4. PROCEDURAL INTERSECTING CROSSWORD GENERATOR
+     * ============================================================================
+     */
     function buildCrosswordLayout(candidateWords, targetCount) {
       const sorted = [...candidateWords].sort((a, b) => {
         if (b.length !== a.length) return b.length - a.length;
@@ -1838,7 +2048,8 @@
         row: p.row - minR,
         col: p.col - minC,
         dir: p.dir,
-        found: false
+        found: false,
+        foundBy: null
       }));
 
       return {
@@ -1892,10 +2103,13 @@
       return count;
     }
 
-    // ----------------------------------------------------------------------------
-    // 5. GAME STATE & LOCALSTORAGE PERSISTENCE
-    // ----------------------------------------------------------------------------
-    const STORAGE_KEY = "wordcross_save_v3";
+    /**
+     * ============================================================================
+     * 5. GAME STATE, PERSISTENCE & TWO-SCREEN NAVIGATION
+     * ============================================================================
+     */
+    const STORAGE_KEY = "wordcross_save_v4";
+    const BONUS_WORDS_PER_HINT = 10;
 
     let gameState = {
       level: 1,
@@ -1910,18 +2124,20 @@
       revealedCells: {},
       bonusWords: [],
       bonusProgress: 0,
-      usedRoots: [],
-      settings: {
-        showMeanings: true
-      }
+      usedRoots: []
     };
 
+    let savedSoloBackup = null;
+    let activeScreen = "home";
+    let isLevelCompleting = false;
+    let levelCompleteTimeout = null;
+    let levelCompleteInterval = null;
+
     function saveGameState() {
+      if (mpSession.active) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
-      } catch (e) {
-        console.warn("Unable to save progress locally:", e);
-      }
+      } catch (e) {}
     }
 
     function loadGameState() {
@@ -1930,20 +2146,24 @@
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.targetWords) && parsed.targetWords.length > 0 && Array.isArray(parsed.wheelLetters) && parsed.wheelLetters.length > 0) {
-          gameState = {
-            ...gameState,
-            ...parsed,
-            settings: {
-              showMeanings: true,
-              ...(parsed.settings || {})
-            }
-          };
+          gameState = { ...gameState, ...parsed };
           return true;
         }
-      } catch (e) {
-        console.warn("Failed to parse saved state:", e);
-      }
+      } catch (e) {}
       return false;
+    }
+
+    function backupSoloStateBeforeMp() {
+      if (!savedSoloBackup) {
+        savedSoloBackup = JSON.parse(JSON.stringify(gameState));
+      }
+    }
+
+    function restoreSoloStateIfNeeded() {
+      if (savedSoloBackup) {
+        gameState = JSON.parse(JSON.stringify(savedSoloBackup));
+        savedSoloBackup = null;
+      }
     }
 
     function buildOfflinePuzzleSync(difficulty) {
@@ -1985,19 +2205,8 @@
       return { rootWord: chosenRoot, layout: bestPuzzle };
     }
 
-    async function generateNewPuzzle(difficulty = gameState.difficulty, incrementLevel = false) {
+    async function buildPuzzleDataAsync(difficulty) {
       const cfg = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.medium;
-
-      const newGameBtn = document.getElementById("newGameBtn");
-      const newGameIcon = document.getElementById("newGameIcon");
-      const newGameLabel = document.getElementById("newGameLabel");
-      if (newGameBtn) newGameBtn.disabled = true;
-      if (newGameIcon) newGameIcon.className = "fa-solid fa-spinner fa-spin";
-      if (newGameLabel) newGameLabel.textContent = "Fetching...";
-
-      let bestPuzzle = null;
-      let chosenRoot = "";
-
       try {
         if (isInternetAvailable()) {
           const liveCandidate = await fetchLivePuzzleCandidate(difficulty);
@@ -2008,21 +2217,27 @@
             );
             const layout = buildCrosswordLayout(liveCandidate.subwords, targetWordCount);
             if (layout.words.length >= Math.min(4, cfg.minWords)) {
-              bestPuzzle = layout;
-              chosenRoot = liveCandidate.rootWord;
+              return { rootWord: liveCandidate.rootWord, layout };
             }
           }
         }
+      } catch (e) {}
+      return buildOfflinePuzzleSync(difficulty);
+    }
 
-        if (!bestPuzzle) {
-          const offlineResult = buildOfflinePuzzleSync(difficulty);
-          bestPuzzle = offlineResult.layout;
-          chosenRoot = offlineResult.rootWord;
-        }
-      } catch (err) {
-        const offlineResult = buildOfflinePuzzleSync(difficulty);
-        bestPuzzle = offlineResult.layout;
-        chosenRoot = offlineResult.rootWord;
+    async function generateNewPuzzle(difficulty = gameState.difficulty, incrementLevel = false) {
+      const newGameBtn = document.getElementById("newGameBtn");
+      const newGameIcon = document.getElementById("newGameIcon");
+      const newGameLabel = document.getElementById("newGameLabel");
+      if (newGameBtn) newGameBtn.disabled = true;
+      if (newGameIcon) newGameIcon.className = "fa-solid fa-spinner fa-spin";
+      if (newGameLabel) newGameLabel.textContent = "Loading...";
+
+      let result;
+      try {
+        result = await buildPuzzleDataAsync(difficulty);
+      } catch (e) {
+        result = buildOfflinePuzzleSync(difficulty);
       } finally {
         if (newGameBtn) newGameBtn.disabled = false;
         if (newGameIcon) newGameIcon.className = "fa-solid fa-wand-magic-sparkles";
@@ -2030,1069 +2245,49 @@
       }
 
       isLevelCompleting = false;
+      clearPostSolveNextButton();
+      resetMeaningBar();
       if (incrementLevel) {
         gameState.level += 1;
       }
       gameState.difficulty = difficulty;
-      gameState.rootWord = chosenRoot;
-      gameState.wheelLetters = shuffleArray(chosenRoot.split(""));
-      gameState.rows = bestPuzzle.rows;
-      gameState.cols = bestPuzzle.cols;
-      gameState.targetWords = bestPuzzle.words;
+      gameState.rootWord = result.rootWord;
+      gameState.wheelLetters = shuffleArray(result.rootWord.split(""));
+      gameState.rows = result.layout.rows;
+      gameState.cols = result.layout.cols;
+      gameState.targetWords = result.layout.words;
       gameState.revealedCells = {};
       gameState.bonusWords = [];
-      gameState.usedRoots.push(chosenRoot);
+      gameState.usedRoots.push(result.rootWord);
 
-      resetMeaningBar();
       saveGameState();
       renderAll();
     }
 
-    // ----------------------------------------------------------------------------
-    // 5C. LIVE 2-PLAYER MULTIPLAYER ENGINE (FIRESTORE CLOUD + MQTT WSS RELAY)
-    // ----------------------------------------------------------------------------
-    const MP_NAME_STORAGE_KEY = "wordcross_mp_name_v1";
-    const MP_MQTT_BROKERS = [
-      { tag: "E", name: "EMQX", url: "wss://broker.emqx.io:8084/mqtt" },
-      { tag: "H", name: "HiveMQ", url: "wss://broker.hivemq.com:8884/mqtt" },
-      { tag: "C", name: "Eclipse-443", url: "wss://mqtt.eclipseprojects.io:443/mqtt" }
-    ];
-    let soloStateBackup = null;
-    let mpSession = {
-      active: false,
-      transport: null, // "cloud" | "mqtt"
-      role: null,      // "p1" (host) | "p2" (guest)
-      clientId: `wc_${Math.random().toString(36).slice(2, 10)}`,
-      roomCode: "",
-      myName: "Player 1",
-      p1Name: "Player 1",
-      p2Name: "Player 2",
-      p1Score: 0,
-      p2Score: 0,
-      p1Words: 0,
-      p2Words: 0,
-      round: 1,
-      status: "idle",  // "idle" | "waiting" | "playing" | "finished"
-      p1Online: true,
-      p2Online: false,
-      opponentLastSeen: 0,
-      heartbeatTimer: null,
-      presenceCheckTimer: null,
-      mqttClient: null,
-      joinTimeout: null,
-      joinRetryTimer: null,
-      joinSent: false,
-      lastEventTs: 0,
-      unsubscribeCloud: null
-    };
-
-    function getSavedMpName() {
-      try {
-        const saved = (localStorage.getItem(MP_NAME_STORAGE_KEY) || "").trim();
-        if (saved === "Player 1" || saved === "Player 2") return "";
-        return saved;
-      } catch (e) {
-        return "";
+    function clearPostSolveNextButton() {
+      if (levelCompleteTimeout) {
+        clearTimeout(levelCompleteTimeout);
+        levelCompleteTimeout = null;
+      }
+      if (levelCompleteInterval) {
+        clearInterval(levelCompleteInterval);
+        levelCompleteInterval = null;
+      }
+      const btn = document.getElementById("postSolveNextBtn");
+      const progress = document.getElementById("postSolveNextProgress");
+      if (btn) {
+        btn.classList.add("hidden");
+        btn.classList.remove("flex");
+      }
+      if (progress) {
+        progress.classList.remove("anim-next-fill");
+        progress.style.width = "0%";
       }
     }
-
-    function saveMpName(name) {
-      try {
-        const clean = (name || "").trim();
-        // Only persist custom user-edited names; keep defaults dynamic by role
-        if (!clean || clean === "Player 1" || clean === "Player 2") {
-          localStorage.removeItem(MP_NAME_STORAGE_KEY);
-        } else {
-          localStorage.setItem(MP_NAME_STORAGE_KEY, clean);
-        }
-      } catch (e) {}
-    }
-
-    function resolvePlayerName(rawInput, defaultRoleName) {
-      const trimmed = (rawInput || "").trim();
-      if (!trimmed || trimmed === "Player 1" || trimmed === "Player 2") {
-        saveMpName("");
-        return defaultRoleName;
-      }
-      saveMpName(trimmed);
-      return trimmed;
-    }
-
-    function generateRoomCode(prefixTag = "") {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      const randomLen = prefixTag ? 5 : 6;
-      let code = prefixTag;
-      for (let i = 0; i < randomLen; i++) {
-        code += chars[Math.floor(Math.random() * chars.length)];
-      }
-      return code;
-    }
-
-    function getMpTopics(roomCode) {
-      const base = `wordcross/live/v3/${roomCode}`;
-      return {
-        state: `${base}/state`,
-        action: `${base}/action`
-      };
-    }
-
-    function showMpLobbyMessage(msg, type = "info") {
-      const el = document.getElementById("mpLobbyStatusMsg");
-      if (!el) return;
-      if (!msg) {
-        el.classList.add("hidden");
-        return;
-      }
-      const styles = {
-        error: "bg-rose-50 text-rose-700 border border-rose-200",
-        success: "bg-emerald-50 text-emerald-700 border border-emerald-200",
-        info: "bg-sky-50 text-sky-700 border border-sky-200"
-      };
-      el.className = `mt-3 px-3 py-2 rounded-xl text-xs font-bold text-center ${styles[type] || styles.info}`;
-      el.textContent = msg;
-      el.classList.remove("hidden");
-    }
-
-    function copyTextFallback(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).catch(() => {});
-      }
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try {
-        document.execCommand("copy");
-      } catch (e) {}
-      document.body.removeChild(ta);
-    }
-
-    function backupSoloStateIfNeeded() {
-      if (!soloStateBackup) {
-        soloStateBackup = JSON.parse(JSON.stringify(gameState));
-      }
-    }
-
-    function restoreSoloStateIfNeeded() {
-      if (soloStateBackup) {
-        const latestSettings = gameState.settings ? { ...gameState.settings } : { showMeanings: true };
-        gameState = { ...soloStateBackup, settings: latestSettings };
-        soloStateBackup = null;
-        saveGameState();
-      }
-    }
-
-    function cleanupMpTransport() {
-      stopMpPresenceTracking();
-      if (mpSession.joinTimeout) {
-        clearTimeout(mpSession.joinTimeout);
-        mpSession.joinTimeout = null;
-      }
-      if (mpSession.joinRetryTimer) {
-        clearInterval(mpSession.joinRetryTimer);
-        mpSession.joinRetryTimer = null;
-      }
-      if (mpSession.unsubscribeCloud) {
-        try { mpSession.unsubscribeCloud(); } catch (e) {}
-        mpSession.unsubscribeCloud = null;
-      }
-      if (mpSession.mqttClient) {
-        try { mpSession.mqttClient.end(true); } catch (e) {}
-        mpSession.mqttClient = null;
-      }
-      mpSession.joinSent = false;
-    }
-
-    function getCurrentMpRoomObject(lastEvent = null) {
-      return {
-        roomCode: mpSession.roomCode,
-        difficulty: gameState.difficulty,
-        rootWord: gameState.rootWord,
-        wheelLetters: [...gameState.wheelLetters],
-        rows: gameState.rows,
-        cols: gameState.cols,
-        targetWords: JSON.parse(JSON.stringify(gameState.targetWords)),
-        revealedCells: { ...gameState.revealedCells },
-        bonusWords: [...gameState.bonusWords],
-        p1Name: mpSession.p1Name,
-        p2Name: mpSession.p2Name,
-        p1Score: mpSession.p1Score,
-        p2Score: mpSession.p2Score,
-        p1Words: mpSession.p1Words,
-        p2Words: mpSession.p2Words,
-        p1LastSeen: mpSession.role === "p1" ? Date.now() : mpSession.opponentLastSeen,
-        p2LastSeen: mpSession.role === "p2" ? Date.now() : mpSession.opponentLastSeen,
-        round: mpSession.round,
-        status: mpSession.status,
-        senderId: mpSession.clientId,
-        lastEvent: lastEvent || { type: "sync", by: mpSession.role, ts: Date.now() }
-      };
-    }
-
-    async function publishAuthoritativeMpState(lastEvent = null) {
-      if (!mpSession.active || !mpSession.roomCode) return;
-      const snapshot = getCurrentMpRoomObject(lastEvent);
-
-      if (mpSession.transport === "cloud" && window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
-        try {
-          await window.WordCrossCloud.updateRoom(mpSession.roomCode, snapshot);
-        } catch (e) {}
-        return;
-      }
-
-      if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
-        const topics = getMpTopics(mpSession.roomCode);
-        try {
-          mpSession.mqttClient.publish(topics.state, JSON.stringify(snapshot), { qos: 0, retain: true });
-        } catch (e) {}
-      }
-    }
-
-    function updateMpPresenceUI() {
-      if (!mpSession.active) return;
-
-      const myConnected = isInternetAvailable() &&
-        (mpSession.transport !== "mqtt" || Boolean(mpSession.mqttClient && mpSession.mqttClient.connected));
-
-      const oppAge = mpSession.opponentLastSeen ? (Date.now() - mpSession.opponentLastSeen) : Infinity;
-      const oppOnline = mpSession.status === "playing" && oppAge < 10000;
-
-      mpSession.p1Online = mpSession.role === "p1" ? myConnected : oppOnline;
-      mpSession.p2Online = mpSession.role === "p2" ? myConnected : oppOnline;
-
-      const applyBadge = (dotId, textId, isOnline, isWaiting) => {
-        const dot = document.getElementById(dotId);
-        const text = document.getElementById(textId);
-        if (!dot || !text) return;
-        if (isWaiting) {
-          dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse";
-          text.className = "text-amber-600";
-          text.textContent = "Waiting";
-        } else if (isOnline) {
-          dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
-          text.className = "text-emerald-700";
-          text.textContent = "Online";
-        } else {
-          dot.className = "w-1.5 h-1.5 rounded-full bg-rose-400";
-          text.className = "text-rose-600";
-          text.textContent = "Offline";
-        }
-      };
-
-      applyBadge("mpP1StatusDot", "mpP1StatusText", mpSession.p1Online, false);
-      applyBadge("mpP2StatusDot", "mpP2StatusText", mpSession.p2Online, mpSession.status === "waiting");
-
-      const liveDot = document.getElementById("mpLiveDot");
-      if (liveDot) {
-        liveDot.className = (mpSession.p1Online && mpSession.p2Online)
-          ? "w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"
-          : "w-1.5 h-1.5 rounded-full bg-amber-400";
-      }
-    }
-
-    function stopMpPresenceTracking() {
-      if (mpSession.heartbeatTimer) {
-        clearInterval(mpSession.heartbeatTimer);
-        mpSession.heartbeatTimer = null;
-      }
-      if (mpSession.presenceCheckTimer) {
-        clearInterval(mpSession.presenceCheckTimer);
-        mpSession.presenceCheckTimer = null;
-      }
-    }
-
-    function startMpPresenceTracking() {
-      stopMpPresenceTracking();
-      mpSession.opponentLastSeen = Date.now();
-      updateMpPresenceUI();
-
-      // Broadcast lightweight presence heartbeat every 3.5 seconds
-      mpSession.heartbeatTimer = setInterval(() => {
-        if (!mpSession.active || mpSession.status !== "playing") return;
-        if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
-          const topics = getMpTopics(mpSession.roomCode);
-          try {
-            mpSession.mqttClient.publish(topics.action, JSON.stringify({
-              type: "ping",
-              by: mpSession.role,
-              name: mpSession.myName,
-              senderId: mpSession.clientId,
-              ts: Date.now()
-            }), { qos: 0 });
-          } catch (e) {}
-        } else if (mpSession.transport === "cloud" && window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
-          const field = mpSession.role === "p1" ? "p1LastSeen" : "p2LastSeen";
-          window.WordCrossCloud.updateRoom(mpSession.roomCode, {
-            [field]: Date.now(),
-            senderId: mpSession.clientId
-          }).catch(() => {});
-        }
-      }, 3500);
-
-      // Refresh online/offline badges every 2 seconds
-      mpSession.presenceCheckTimer = setInterval(() => {
-        if (mpSession.active) updateMpPresenceUI();
-      }, 2000);
-    }
-
-    function enterLiveMpGameScreen() {
-      if (mpSession.joinTimeout) {
-        clearTimeout(mpSession.joinTimeout);
-        mpSession.joinTimeout = null;
-      }
-      if (mpSession.joinRetryTimer) {
-        clearInterval(mpSession.joinRetryTimer);
-        mpSession.joinRetryTimer = null;
-      }
-
-      const lobbyModal = document.getElementById("multiplayerLobbyModal");
-      if (lobbyModal) {
-        lobbyModal.classList.add("hidden");
-        lobbyModal.classList.remove("flex");
-      }
-
-      const bar = document.getElementById("mpScoreboardBar");
-      if (bar) bar.classList.remove("hidden");
-      const miniCode = document.getElementById("mpRoomCodeMini");
-      if (miniCode) miniCode.textContent = mpSession.roomCode;
-      const backLabel = document.getElementById("backHomeLabel");
-      if (backLabel) backLabel.textContent = "Leave";
-
-      startMpPresenceTracking();
-      showGameScreen();
-      updateMpPresenceUI();
-    }
-
-    function handleOpponentLeftRoom(leaverName) {
-      if (!mpSession.active) return;
-      const displayName = (leaverName || (mpSession.role === "p1" ? mpSession.p2Name : mpSession.p1Name) || "The other player").trim();
-
-      // Ensure retained MQTT state is also discarded so nobody can rejoin the closed room
-      if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected && mpSession.roomCode) {
-        try {
-          const topics = getMpTopics(mpSession.roomCode);
-          mpSession.mqttClient.publish(topics.state, "", { retain: true });
-        } catch (e) {}
-      }
-
-      // Discard the match locally without bouncing another leave packet back
-      leaveMultiplayerMatch(true, true);
-
-      const modal = document.getElementById("mpRoomClosedModal");
-      const textEl = document.getElementById("mpRoomClosedText");
-      if (textEl) {
-        textEl.innerHTML = `<strong class="text-stone-900">${displayName}</strong> has left the game. The live room has been discarded.`;
-      }
-      if (modal) {
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
-      }
-    }
-
-    function leaveMultiplayerMatch(returnToHome = true, silent = false) {
-      if (!silent && mpSession.active && mpSession.roomCode) {
-        const leavePayload = {
-          type: "leave",
-          by: mpSession.role,
-          name: mpSession.myName,
-          senderId: mpSession.clientId,
-          ts: Date.now()
-        };
-
-        if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
-          const topics = getMpTopics(mpSession.roomCode);
-          try {
-            mpSession.mqttClient.publish(topics.action, JSON.stringify(leavePayload), { qos: 0 });
-            // Always clear retained room state when either player leaves so the room is discarded
-            mpSession.mqttClient.publish(topics.state, "", { retain: true });
-          } catch (e) {}
-        } else if (mpSession.transport === "cloud" && window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
-          window.WordCrossCloud.updateRoom(mpSession.roomCode, {
-            status: "discarded",
-            leftBy: mpSession.role,
-            leftByName: mpSession.myName,
-            senderId: mpSession.clientId,
-            lastEvent: leavePayload
-          }).catch(() => {});
-        }
-      }
-      cleanupMpTransport();
-      mpSession.active = false;
-      mpSession.transport = null;
-      mpSession.role = null;
-      mpSession.roomCode = "";
-      mpSession.status = "idle";
-      mpSession.p1Online = true;
-      mpSession.p2Online = false;
-      mpSession.opponentLastSeen = 0;
-      isLevelCompleting = false;
-
-      restoreSoloStateIfNeeded();
-
-      const bar = document.getElementById("mpScoreboardBar");
-      if (bar) bar.classList.add("hidden");
-      const backLabel = document.getElementById("backHomeLabel");
-      if (backLabel) backLabel.textContent = "Home";
-
-      const modal = document.getElementById("levelCompleteModal");
-      if (modal) {
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
-      }
-
-      if (returnToHome) {
-        showHomeScreen();
-      }
-    }
-
-    function buildMpBoardPayload(difficulty) {
-      const offlineResult = buildOfflinePuzzleSync(difficulty);
-      const layout = offlineResult.layout;
-      const rootWord = offlineResult.rootWord;
-      return {
-        difficulty,
-        rootWord,
-        wheelLetters: shuffleArray(rootWord.split("")),
-        rows: layout.rows,
-        cols: layout.cols,
-        targetWords: layout.words.map(w => ({ ...w, found: false, solvedBy: "" })),
-        revealedCells: {},
-        bonusWords: []
-      };
-    }
-
-    function applyMpRoomSnapshot(roomData, animateCoords = new Set(), animClass = "anim-pop") {
-      if (!roomData) return;
-
-      // If the other player discarded/left the room on Cloud sync, close it immediately
-      if (roomData.status === "discarded" && roomData.senderId !== mpSession.clientId) {
-        const leaver = roomData.leftByName || (roomData.leftBy === "p1" ? mpSession.p1Name : mpSession.p2Name);
-        handleOpponentLeftRoom(leaver);
-        return;
-      }
-
-      const oppLastSeenField = mpSession.role === "p1" ? roomData.p2LastSeen : roomData.p1LastSeen;
-      if (typeof oppLastSeenField === "number" && oppLastSeenField > mpSession.opponentLastSeen) {
-        mpSession.opponentLastSeen = oppLastSeenField;
-      }
-
-      const prevSolvedCount = gameState.targetWords.filter(w => w.found).length;
-      const prevRound = mpSession.round;
-
-      mpSession.p1Name = roomData.p1Name || "Player 1";
-      mpSession.p2Name = roomData.p2Name || "Player 2";
-      mpSession.p1Score = roomData.p1Score || 0;
-      mpSession.p2Score = roomData.p2Score || 0;
-      mpSession.p1Words = roomData.p1Words || 0;
-      mpSession.p2Words = roomData.p2Words || 0;
-      mpSession.round = roomData.round || 1;
-      mpSession.status = roomData.status || "playing";
-
-      const isNewRound = mpSession.round !== prevRound || gameState.rootWord !== roomData.rootWord;
-      if (isNewRound) {
-        isLevelCompleting = false;
-        const modal = document.getElementById("levelCompleteModal");
-        if (modal) {
-          modal.classList.add("hidden");
-          modal.classList.remove("flex");
-        }
-        gameState.hints = 2;
-        resetMeaningBar();
-      }
-
-      gameState.difficulty = roomData.difficulty || gameState.difficulty;
-      gameState.rootWord = roomData.rootWord;
-      if (isNewRound || gameState.wheelLetters.length !== (roomData.wheelLetters || []).length) {
-        gameState.wheelLetters = [...(roomData.wheelLetters || [])];
-      }
-      gameState.rows = roomData.rows;
-      gameState.cols = roomData.cols;
-      gameState.targetWords = JSON.parse(JSON.stringify(roomData.targetWords || []));
-      gameState.revealedCells = { ...(roomData.revealedCells || {}) };
-      gameState.bonusWords = [...(roomData.bonusWords || [])];
-
-      if (animateCoords.size > 0) {
-        renderGrid(animateCoords, animClass);
-      } else {
-        renderGrid();
-      }
-      if (isNewRound) {
-        renderWheel();
-      }
-      updateStatsUI();
-      updateMpPresenceUI();
-
-      const newSolvedCount = gameState.targetWords.filter(w => w.found).length;
-      if (newSolvedCount > prevSolvedCount || roomData.status === "finished") {
-        checkLevelCompletion();
-      }
-
-      // Show opponent word / bonus word meaning on Cloud sync updates
-      const evt = roomData.lastEvent;
-      if (evt && evt.word && evt.ts && evt.ts > mpSession.lastEventTs && roomData.senderId !== mpSession.clientId) {
-        mpSession.lastEventTs = evt.ts;
-        const oppName = evt.by === "p1" ? mpSession.p1Name : mpSession.p2Name;
-        if (evt.type === "bonus") {
-          showFeedback(`${oppName} found bonus "${evt.word}"!`, "info");
-          showWordMeaning(evt.word);
-        } else if (evt.type === "word") {
-          showFeedback(`${oppName} solved "${evt.word}"!`, "info");
-          showWordMeaning(evt.word);
-        }
-      }
-    }
-
-    async function sendMpAction(action) {
-      if (!mpSession.active) return;
-      const envelope = {
-        ...action,
-        by: mpSession.role,
-        senderId: mpSession.clientId,
-        ts: Date.now()
-      };
-
-      if (mpSession.transport === "cloud") {
-        await publishAuthoritativeMpState(envelope);
-        return;
-      }
-
-      if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
-        const topics = getMpTopics(mpSession.roomCode);
-        mpSession.mqttClient.publish(topics.action, JSON.stringify(envelope), { qos: 0 });
-        if (mpSession.role === "p1") {
-          publishAuthoritativeMpState(envelope);
-        }
-      }
-    }
-
-    function handleIncomingMpAction(action) {
-      if (!action || action.senderId === mpSession.clientId) return;
-
-      // Any message from the opponent confirms they are online right now
-      mpSession.opponentLastSeen = Date.now();
-      updateMpPresenceUI();
-
-      if (action.type === "ping") {
-        if (action.by === "p1" && action.name) mpSession.p1Name = action.name.slice(0, 16);
-        if (action.by === "p2" && action.name) mpSession.p2Name = action.name.slice(0, 16);
-        return;
-      }
-
-      if (action.type === "join" && mpSession.role === "p1") {
-        mpSession.p2Name = (action.name || "Player 2").slice(0, 16);
-        mpSession.status = "playing";
-        // Broadcast authoritative state immediately so Player 2 receives it even if broker drops retain flags
-        publishAuthoritativeMpState({ type: "start", by: "p1", ts: Date.now() });
-        if (activeScreen !== "game") {
-          enterLiveMpGameScreen();
-          showFeedback(`${mpSession.p2Name} joined the match!`, "success");
-        } else {
-          updateStatsUI();
-        }
-        return;
-      }
-
-      if (action.type === "word" && action.word) {
-        const target = gameState.targetWords.find(t => t.word === action.word);
-        if (target && !target.found) {
-          target.found = true;
-          target.solvedBy = action.by;
-          const animSet = new Set();
-          for (let i = 0; i < target.word.length; i++) {
-            const r = target.dir === "H" ? target.row : target.row + i;
-            const c = target.dir === "H" ? target.col + i : target.col;
-            const k = `${r},${c}`;
-            gameState.revealedCells[k] = action.by;
-            animSet.add(k);
-          }
-          const pts = action.pts || target.word.length * 15;
-          if (action.by === "p1") {
-            mpSession.p1Score += pts;
-            mpSession.p1Words += 1;
-          } else {
-            mpSession.p2Score += pts;
-            mpSession.p2Words += 1;
-          }
-          const oppName = action.by === "p1" ? mpSession.p1Name : mpSession.p2Name;
-          showFeedback(`${oppName} solved "${action.word}"!`, "info");
-          showWordMeaning(action.word);
-          renderGrid(animSet, "anim-pop");
-          updateStatsUI();
-          if (mpSession.role === "p1") publishAuthoritativeMpState(action);
-          checkLevelCompletion();
-        }
-        return;
-      }
-
-      if (action.type === "bonus" && action.word) {
-        if (!gameState.bonusWords.includes(action.word)) {
-          gameState.bonusWords.push(action.word);
-          const pts = action.pts || action.word.length * 5;
-          if (action.by === "p1") mpSession.p1Score += pts;
-          else mpSession.p2Score += pts;
-          const oppName = action.by === "p1" ? mpSession.p1Name : mpSession.p2Name;
-          showFeedback(`${oppName} found bonus "${action.word}"!`, "info");
-          showWordMeaning(action.word);
-          updateStatsUI();
-          if (mpSession.role === "p1") publishAuthoritativeMpState(action);
-        }
-        return;
-      }
-
-      if (action.type === "hint" && action.coord) {
-        if (!gameState.revealedCells[action.coord]) {
-          gameState.revealedCells[action.coord] = "hint";
-          const animSet = new Set([action.coord]);
-          for (const item of gameState.targetWords) {
-            if (item.found) continue;
-            let allFilled = true;
-            for (let i = 0; i < item.word.length; i++) {
-              const r = item.dir === "H" ? item.row : item.row + i;
-              const c = item.dir === "H" ? item.col + i : item.col;
-              if (!gameState.revealedCells[`${r},${c}`]) {
-                allFilled = false;
-                break;
-              }
-            }
-            if (allFilled) {
-              item.found = true;
-              item.solvedBy = action.by;
-              for (let i = 0; i < item.word.length; i++) {
-                const r = item.dir === "H" ? item.row : item.row + i;
-                const c = item.dir === "H" ? item.col + i : item.col;
-                gameState.revealedCells[`${r},${c}`] = action.by;
-                animSet.add(`${r},${c}`);
-              }
-            }
-          }
-          const oppName = action.by === "p1" ? mpSession.p1Name : mpSession.p2Name;
-          showFeedback(`${oppName} used a hint!`, "info");
-          renderGrid(animSet, "anim-hint");
-          updateStatsUI();
-          if (mpSession.role === "p1") publishAuthoritativeMpState(action);
-          checkLevelCompletion();
-        }
-        return;
-      }
-
-      if (action.type === "rematch_req" && mpSession.role === "p1") {
-        startNextMpRound();
-        return;
-      }
-
-      if (action.type === "leave") {
-        const leaverName = action.name || (action.by === "p1" ? mpSession.p1Name : mpSession.p2Name);
-        handleOpponentLeftRoom(leaverName);
-      }
-    }
-
-    function connectSingleMqttBroker(broker, timeoutMs = 5500) {
-      return new Promise((resolve, reject) => {
-        if (typeof mqtt === "undefined") {
-          reject(new Error("MQTT library unavailable"));
-          return;
-        }
-        let settled = false;
-        const client = mqtt.connect(broker.url, {
-          clientId: `${mpSession.clientId}_${Math.floor(Math.random() * 99999)}`,
-          clean: true,
-          connectTimeout: timeoutMs,
-          reconnectPeriod: 2500
-        });
-
-        const timer = setTimeout(() => {
-          if (!settled) {
-            settled = true;
-            try { client.end(true); } catch (e) {}
-            reject(new Error(`Timeout connecting to ${broker.name}`));
-          }
-        }, timeoutMs);
-
-        client.on("connect", () => {
-          if (!settled) {
-            settled = true;
-            clearTimeout(timer);
-            resolve({ client, broker });
-          } else {
-            try { client.end(true); } catch (e) {}
-          }
-        });
-
-        client.on("error", (err) => {
-          if (!settled) {
-            settled = true;
-            clearTimeout(timer);
-            try { client.end(true); } catch (e) {}
-            reject(err || new Error(`Error connecting to ${broker.name}`));
-          }
-        });
-      });
-    }
-
-    function connectFastestMqttBroker() {
-      return new Promise((resolve, reject) => {
-        let failures = 0;
-        let resolved = false;
-        MP_MQTT_BROKERS.forEach((broker) => {
-          connectSingleMqttBroker(broker, 6000)
-            .then((result) => {
-              if (!resolved) {
-                resolved = true;
-                resolve(result);
-              } else {
-                try { result.client.end(true); } catch (e) {}
-              }
-            })
-            .catch(() => {
-              failures += 1;
-              if (failures >= MP_MQTT_BROKERS.length && !resolved) {
-                reject(new Error("All live servers unreachable"));
-              }
-            });
-        });
-      });
-    }
-
-    async function createLiveRoom() {
-      if (!isInternetAvailable()) {
-        showMpLobbyMessage("Internet connection is required for 2-Player Live mode.", "error");
-        return;
-      }
-
-      const nameInput = document.getElementById("mpPlayerNameInput");
-      const myName = resolvePlayerName(nameInput ? nameInput.value : "", "Player 1");
-
-      const selectedDiff = document.getElementById("difficultySelect").value || "medium";
-
-      cleanupMpTransport();
-      backupSoloStateIfNeeded();
-
-      const board = buildMpBoardPayload(selectedDiff);
-      mpSession.active = true;
-      mpSession.role = "p1";
-      mpSession.roomCode = "";
-      mpSession.myName = myName;
-      mpSession.p1Name = myName;
-      mpSession.p2Name = "Waiting...";
-      mpSession.p1Score = 0;
-      mpSession.p2Score = 0;
-      mpSession.p1Words = 0;
-      mpSession.p2Words = 0;
-      mpSession.round = 1;
-      mpSession.status = "waiting";
-
-      gameState.difficulty = board.difficulty;
-      gameState.rootWord = board.rootWord;
-      gameState.wheelLetters = board.wheelLetters;
-      gameState.rows = board.rows;
-      gameState.cols = board.cols;
-      gameState.targetWords = board.targetWords;
-      gameState.revealedCells = {};
-      gameState.bonusWords = [];
-      gameState.hints = 2;
-
-      document.getElementById("mpLobbyChoiceView").classList.add("hidden");
-      document.getElementById("mpWaitingView").classList.remove("hidden");
-      document.getElementById("mpGeneratedCodeDisplay").textContent = "......";
-      document.getElementById("mpWaitingStatusText").textContent = "Connecting to live room server...";
-      showMpLobbyMessage("");
-
-      // Prefer Cloud Firestore when environment config exists
-      if (window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
-        try {
-          const roomCode = generateRoomCode();
-          mpSession.roomCode = roomCode;
-          mpSession.transport = "cloud";
-          document.getElementById("mpGeneratedCodeDisplay").textContent = roomCode;
-          await window.WordCrossCloud.ensureAuth();
-          const uid = window.WordCrossCloud.getUserId();
-          const uidFooter = document.getElementById("mpUserIdFooter");
-          if (uidFooter && uid) {
-            uidFooter.textContent = `Player ID: ${uid}`;
-            uidFooter.classList.remove("hidden");
-          }
-
-          const payload = getCurrentMpRoomObject({ type: "created", ts: Date.now() });
-          await window.WordCrossCloud.createRoom(roomCode, payload);
-          document.getElementById("mpWaitingStatusText").textContent = "Room live! Waiting for Player 2 to join...";
-
-          mpSession.unsubscribeCloud = await window.WordCrossCloud.subscribeRoom(
-            roomCode,
-            (data) => {
-              if (!mpSession.active) return;
-              if (data.status === "playing" && activeScreen !== "game") {
-                applyMpRoomSnapshot(data);
-                enterLiveMpGameScreen();
-                showFeedback(`${data.p2Name || "Player 2"} joined! Race is on!`, "success");
-              } else if (activeScreen === "game" && data.senderId !== mpSession.clientId) {
-                applyMpRoomSnapshot(data);
-              }
-            },
-            () => {
-              showMpLobbyMessage("Live sync error. Please try again.", "error");
-            }
-          );
-          return;
-        } catch (err) {
-          console.warn("Cloud room creation failed, falling back to MQTT WSS:", err);
-        }
-      }
-
-      // Connect to fastest reachable WSS broker and encode its server tag in the room code
-      // so Player 2 ALWAYS connects to the exact same broker.
-      try {
-        mpSession.transport = "mqtt";
-        const { client, broker } = await connectFastestMqttBroker();
-        if (!mpSession.active) {
-          client.end(true);
-          return;
-        }
-        const roomCode = generateRoomCode(broker.tag);
-        mpSession.roomCode = roomCode;
-        mpSession.mqttClient = client;
-        document.getElementById("mpGeneratedCodeDisplay").textContent = roomCode;
-        const topics = getMpTopics(roomCode);
-
-        const subscribeHostChannels = () => {
-          if (!mpSession.active || !client.connected) return;
-          client.subscribe([topics.action], { qos: 0 }, (err) => {
-            if (err) {
-              showMpLobbyMessage("Could not open live room channel. Try again.", "error");
-              return;
-            }
-            publishAuthoritativeMpState({ type: "created", by: "p1", ts: Date.now() });
-            if (mpSession.status === "waiting") {
-              document.getElementById("mpWaitingStatusText").textContent = "Room live! Waiting for Player 2 to join...";
-            }
-          });
-        };
-
-        // Re-subscribe and re-publish state if mobile OS briefly pauses WebSocket (e.g. switching to WhatsApp)
-        client.on("connect", subscribeHostChannels);
-        subscribeHostChannels();
-
-        client.on("message", (topic, messageBuffer) => {
-          if (!mpSession.active) return;
-          const raw = messageBuffer.toString();
-          if (!raw) return;
-          try {
-            const parsed = JSON.parse(raw);
-            if (topic === topics.action) {
-              handleIncomingMpAction(parsed);
-            }
-          } catch (e) {}
-        });
-      } catch (err) {
-        showMpLobbyMessage("Could not connect to live server. Check internet and try again.", "error");
-        document.getElementById("mpLobbyChoiceView").classList.remove("hidden");
-        document.getElementById("mpWaitingView").classList.add("hidden");
-        leaveMultiplayerMatch(false);
-      }
-    }
-
-    async function joinLiveRoom() {
-      if (!isInternetAvailable()) {
-        showMpLobbyMessage("Internet connection is required for 2-Player Live mode.", "error");
-        return;
-      }
-
-      const nameInput = document.getElementById("mpPlayerNameInput");
-      const codeInput = document.getElementById("mpJoinCodeInput");
-      const myName = resolvePlayerName(nameInput ? nameInput.value : "", "Player 2");
-      const roomCode = (codeInput.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-
-      if (roomCode.length < 4) {
-        showMpLobbyMessage("Please enter a valid 6-character room code.", "error");
-        return;
-      }
-
-      cleanupMpTransport();
-      backupSoloStateIfNeeded();
-
-      mpSession.active = true;
-      mpSession.role = "p2";
-      mpSession.roomCode = roomCode;
-      mpSession.myName = myName;
-      mpSession.joinSent = false;
-      showMpLobbyMessage("Connecting to live room...", "info");
-
-      if (window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
-        try {
-          mpSession.transport = "cloud";
-          await window.WordCrossCloud.ensureAuth();
-          const uid = window.WordCrossCloud.getUserId();
-          const uidFooter = document.getElementById("mpUserIdFooter");
-          if (uidFooter && uid) {
-            uidFooter.textContent = `Player ID: ${uid}`;
-            uidFooter.classList.remove("hidden");
-          }
-
-          const existing = await window.WordCrossCloud.getRoom(roomCode);
-          if (!existing || existing.status === "discarded") {
-            showMpLobbyMessage(`Room "${roomCode}" not found or has already ended.`, "error");
-            leaveMultiplayerMatch(false, true);
-            return;
-          }
-
-          await window.WordCrossCloud.updateRoom(roomCode, {
-            p2Name: myName,
-            status: "playing",
-            senderId: mpSession.clientId,
-            lastEvent: { type: "joined", by: "p2", ts: Date.now() }
-          });
-
-          mpSession.unsubscribeCloud = await window.WordCrossCloud.subscribeRoom(
-            roomCode,
-            (data) => {
-              if (!mpSession.active) return;
-              if (activeScreen !== "game") {
-                applyMpRoomSnapshot(data);
-                enterLiveMpGameScreen();
-                showFeedback(`Joined ${data.p1Name || "Host"}'s match!`, "success");
-              } else if (data.senderId !== mpSession.clientId) {
-                applyMpRoomSnapshot(data);
-              }
-            },
-            () => {
-              showMpLobbyMessage("Lost connection to room.", "error");
-            }
-          );
-          return;
-        } catch (err) {
-          console.warn("Cloud join failed, trying MQTT WSS:", err);
-        }
-      }
-
-      try {
-        mpSession.transport = "mqtt";
-        // Match the exact broker encoded in the room code's first character
-        const targetBroker = MP_MQTT_BROKERS.find(b => b.tag === roomCode[0]);
-        const { client } = targetBroker
-          ? await connectSingleMqttBroker(targetBroker, 7000)
-          : await connectFastestMqttBroker();
-
-        if (!mpSession.active) {
-          client.end(true);
-          return;
-        }
-        mpSession.mqttClient = client;
-        const topics = getMpTopics(roomCode);
-
-        const sendJoinHandshake = () => {
-          if (!mpSession.active || activeScreen === "game" || !client.connected) return;
-          client.publish(topics.action, JSON.stringify({
-            type: "join",
-            name: myName,
-            by: "p2",
-            senderId: mpSession.clientId,
-            ts: Date.now()
-          }), { qos: 0 });
-        };
-
-        const subscribeGuestChannels = () => {
-          if (!mpSession.active || !client.connected) return;
-          client.subscribe([topics.state, topics.action], { qos: 0 }, (err) => {
-            if (err) {
-              showMpLobbyMessage("Could not join live room channel.", "error");
-              leaveMultiplayerMatch(false);
-              return;
-            }
-            if (activeScreen !== "game") {
-              showMpLobbyMessage(`Found server! Joining room ${roomCode}...`, "info");
-              sendJoinHandshake();
-            }
-          });
-        };
-
-        mpSession.joinTimeout = setTimeout(() => {
-          if (mpSession.active && activeScreen !== "game") {
-            const hasValidServerPrefix = MP_MQTT_BROKERS.some(b => b.tag === roomCode[0]);
-            const hint = hasValidServerPrefix
-              ? `Room "${roomCode}" not found. Make sure Host is waiting on the Room Code screen.`
-              : `Room "${roomCode}" looks like an older version code. Refresh BOTH devices to ${APP_VERSION} and create a new room (starts with E, H, or C).`;
-            showMpLobbyMessage(hint, "error");
-            leaveMultiplayerMatch(false);
-          }
-        }, 12000);
-
-        client.on("connect", subscribeGuestChannels);
-        subscribeGuestChannels();
-        mpSession.joinRetryTimer = setInterval(sendJoinHandshake, 1600);
-
-        client.on("message", (topic, messageBuffer) => {
-          if (!mpSession.active) return;
-          const raw = messageBuffer.toString();
-          if (!raw) return;
-          try {
-            const parsed = JSON.parse(raw);
-            if (topic === topics.state) {
-              if (activeScreen !== "game") {
-                if (!mpSession.joinSent) {
-                  mpSession.joinSent = true;
-                  sendJoinHandshake();
-                }
-                applyMpRoomSnapshot({ ...parsed, p2Name: myName, status: "playing" });
-                enterLiveMpGameScreen();
-                showFeedback(`Joined ${parsed.p1Name || "Host"}'s match!`, "success");
-              } else if (parsed.round !== mpSession.round || parsed.rootWord !== gameState.rootWord) {
-                // New rematch round from Host
-                applyMpRoomSnapshot(parsed);
-              }
-            } else if (topic === topics.action) {
-              handleIncomingMpAction(parsed);
-            }
-          } catch (e) {}
-        });
-      } catch (err) {
-        showMpLobbyMessage("Could not reach live server. Check your internet connection.", "error");
-        leaveMultiplayerMatch(false);
-      }
-    }
-
-    async function startNextMpRound() {
-      if (!mpSession.active) return;
-      if (mpSession.role === "p2" && mpSession.transport === "mqtt") {
-        await sendMpAction({ type: "rematch_req" });
-        showFeedback("Starting next round with host...", "info");
-        return;
-      }
-
-      const board = buildMpBoardPayload(gameState.difficulty);
-      mpSession.round += 1;
-      mpSession.status = "playing";
-      isLevelCompleting = false;
-
-      gameState.rootWord = board.rootWord;
-      gameState.wheelLetters = board.wheelLetters;
-      gameState.rows = board.rows;
-      gameState.cols = board.cols;
-      gameState.targetWords = board.targetWords;
-      gameState.revealedCells = {};
-      gameState.bonusWords = [];
-      gameState.hints = 2;
-
-      const modal = document.getElementById("levelCompleteModal");
-      if (modal) {
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
-      }
-
-      resetMeaningBar();
-      renderAll();
-      await publishAuthoritativeMpState({ type: "rematch", by: mpSession.role, ts: Date.now() });
-    }
-
-    // ----------------------------------------------------------------------------
-    // 5B. TWO-SCREEN NAVIGATION (HOME SCREEN <-> GAME SCREEN)
-    // ----------------------------------------------------------------------------
-    let activeScreen = "home";
-    let isLevelCompleting = false;
 
     function showHomeScreen() {
       activeScreen = "home";
+      clearPostSolveNextButton();
       clearSelection();
       document.getElementById("gameScreen").classList.add("hidden");
       document.getElementById("gameScreen").classList.remove("flex");
@@ -3107,35 +2302,757 @@
       document.getElementById("homeScreen").classList.remove("flex");
       document.getElementById("gameScreen").classList.remove("hidden");
       document.getElementById("gameScreen").classList.add("flex");
-      applySettingsUI();
-      // Recompute responsive grid & wheel coordinates once visible
       requestAnimationFrame(() => {
         renderAll();
-        fitMeaningToTwoLines();
       });
     }
 
-    function applySettingsUI() {
-      const enabled = Boolean(gameState.settings && gameState.settings.showMeanings);
-      const toggleBtn = document.getElementById("meaningToggleBtn");
-      if (toggleBtn) {
-        toggleBtn.classList.toggle("active", enabled);
-        toggleBtn.setAttribute("aria-checked", String(enabled));
+    /**
+     * ============================================================================
+     * 5B. LIVE 2-PLAYER MULTIPLAYER ENGINE (CLOUD FIRESTORE + MQTT OVER WSS)
+     * ============================================================================
+     */
+    const MP_CUSTOM_NAME_KEY = "wordcross_mp_custom_name_v1";
+    const MP_TOPIC_PREFIX = "wordcross_live_v12_";
+
+    const MQTT_BROKERS = [
+      { code: "E", name: "EMQX", url: "wss://broker.emqx.io:8084/mqtt" },
+      { code: "H", name: "HiveMQ", url: "wss://broker.hivemq.com:8884/mqtt" },
+      { code: "C", name: "Eclipse", url: "wss://mqtt.eclipseprojects.io:443/mqtt" }
+    ];
+
+    const mpSession = {
+      active: false,
+      transport: null,
+      roomCode: "",
+      role: null,
+      status: "idle",
+      round: 1,
+      p1Name: "Player 1",
+      p2Name: "Player 2",
+      p1Score: 0,
+      p2Score: 0,
+      p1Online: false,
+      p2Online: false,
+      opponentLastSeen: 0,
+      lastEventId: "",
+      mqttClient: null,
+      brokerInfo: null,
+      cloudUnsub: null,
+      joinRetryInterval: null,
+      heartbeatInterval: null,
+      presenceCheckInterval: null
+    };
+
+    function resolvePlayerName(defaultRoleName) {
+      const input = document.getElementById("mpPlayerNameInput");
+      const typed = input ? input.value.trim() : "";
+      if (typed) {
+        try { localStorage.setItem(MP_CUSTOM_NAME_KEY, typed); } catch (e) {}
+        return typed;
       }
-      const bar = document.getElementById("wordMeaningBar");
-      if (bar) {
-        if (enabled) {
-          bar.classList.remove("hidden");
+      return defaultRoleName;
+    }
+
+    function loadSavedCustomPlayerName() {
+      try {
+        const saved = localStorage.getItem(MP_CUSTOM_NAME_KEY);
+        const input = document.getElementById("mpPlayerNameInput");
+        if (saved && input) input.value = saved;
+      } catch (e) {}
+    }
+
+    function setMpLobbyStatus(msg, type = "info") {
+      const el = document.getElementById("mpLobbyStatusMsg");
+      if (!el) return;
+      if (!msg) {
+        el.classList.add("hidden");
+        return;
+      }
+      const cls = {
+        info: "bg-sky-50 text-sky-800 border border-sky-200",
+        success: "bg-emerald-50 text-emerald-800 border border-emerald-200",
+        error: "bg-rose-50 text-rose-800 border border-rose-200"
+      };
+      el.className = `mt-3 px-3 py-2 rounded-xl text-xs font-bold text-center ${cls[type] || cls.info}`;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function resetMpLobbyViews() {
+      document.getElementById("mpLobbyChoiceView").classList.remove("hidden");
+      document.getElementById("mpWaitingView").classList.add("hidden");
+      setMpLobbyStatus("");
+      const diffLabel = (DIFFICULTY_CONFIG[gameState.difficulty] || DIFFICULTY_CONFIG.medium).label;
+      const diffTag = document.getElementById("mpSelectedDiffTag");
+      if (diffTag) diffTag.textContent = diffLabel;
+    }
+
+    function openMpLobbyModal(prefillRoomCode = "") {
+      resetMpLobbyViews();
+      loadSavedCustomPlayerName();
+      const joinInput = document.getElementById("mpJoinCodeInput");
+      if (joinInput && prefillRoomCode) {
+        joinInput.value = prefillRoomCode.toUpperCase().slice(0, 6);
+      }
+      const modal = document.getElementById("multiplayerLobbyModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeMpLobbyModal() {
+      const modal = document.getElementById("multiplayerLobbyModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function showRoomClosedNotice(leaverName) {
+      const modal = document.getElementById("mpRoomClosedModal");
+      const text = document.getElementById("mpRoomClosedText");
+      if (text) {
+        text.textContent = `${leaverName || "The other player"} has left the game. The live room has been discarded.`;
+      }
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function generateRoomSuffix(len = 5) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    function getCurrentMpRoomObject(extraEvent = null) {
+      return {
+        roomCode: mpSession.roomCode,
+        status: mpSession.status,
+        round: mpSession.round,
+        difficulty: gameState.difficulty,
+        p1Name: mpSession.p1Name,
+        p2Name: mpSession.p2Name,
+        p1Score: mpSession.p1Score,
+        p2Score: mpSession.p2Score,
+        p1Online: mpSession.p1Online,
+        p2Online: mpSession.p2Online,
+        rootWord: gameState.rootWord,
+        wheelLetters: gameState.wheelLetters,
+        rows: gameState.rows,
+        cols: gameState.cols,
+        targetWords: gameState.targetWords,
+        revealedCells: gameState.revealedCells,
+        bonusWords: gameState.bonusWords,
+        lastEvent: extraEvent || null,
+        updatedAt: Date.now()
+      };
+    }
+
+    function updateMpScoreboardUI() {
+      const bar = document.getElementById("mpScoreboardBar");
+      const backLabel = document.getElementById("backHomeLabel");
+      if (!mpSession.active) {
+        if (bar) bar.classList.add("hidden");
+        if (backLabel) backLabel.textContent = "Home";
+        return;
+      }
+
+      if (bar) bar.classList.remove("hidden");
+      if (backLabel) backLabel.textContent = "Leave";
+
+      document.getElementById("mpP1Name").textContent = mpSession.p1Name;
+      document.getElementById("mpP2Name").textContent = mpSession.p2Name;
+      document.getElementById("mpP1Score").textContent = mpSession.p1Score;
+      document.getElementById("mpP2Score").textContent = mpSession.p2Score;
+      document.getElementById("mpRoomCodeMini").textContent = mpSession.roomCode;
+
+      const setPresence = (dotId, textId, isOnline, isWaiting) => {
+        const dot = document.getElementById(dotId);
+        const txt = document.getElementById(textId);
+        if (!dot || !txt) return;
+        if (isOnline) {
+          dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
+          txt.className = "text-emerald-700";
+          txt.textContent = "Online";
+        } else if (isWaiting) {
+          dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse";
+          txt.className = "text-amber-700";
+          txt.textContent = "Waiting";
         } else {
-          bar.classList.add("hidden");
+          dot.className = "w-1.5 h-1.5 rounded-full bg-rose-500";
+          txt.className = "text-rose-600";
+          txt.textContent = "Offline";
+        }
+      };
+
+      setPresence("mpP1StatusDot", "mpP1StatusText", mpSession.p1Online, false);
+      setPresence("mpP2StatusDot", "mpP2StatusText", mpSession.p2Online, mpSession.status === "waiting");
+    }
+
+    function connectSingleMqttBroker(broker, timeoutMs = 4500) {
+      return new Promise((resolve, reject) => {
+        if (typeof mqtt === "undefined") {
+          reject(new Error("MQTT library unavailable"));
+          return;
+        }
+        const clientId = "wc_" + Math.random().toString(36).slice(2, 10);
+        const client = mqtt.connect(broker.url, {
+          clientId,
+          clean: true,
+          connectTimeout: timeoutMs,
+          reconnectPeriod: 2000
+        });
+
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            try { client.end(true); } catch (e) {}
+            reject(new Error("Broker timeout"));
+          }
+        }, timeoutMs);
+
+        client.on("connect", () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            resolve({ client, broker });
+          }
+        });
+
+        client.on("error", (err) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            try { client.end(true); } catch (e) {}
+            reject(err);
+          }
+        });
+      });
+    }
+
+    async function connectFastestMqttBroker() {
+      const attempts = MQTT_BROKERS.map(b => connectSingleMqttBroker(b, 4500));
+      return Promise.any(attempts);
+    }
+
+    function getMqttTopic(roomCode, channel) {
+      return `${MP_TOPIC_PREFIX}${roomCode}/${channel}`;
+    }
+
+    function publishMqttMsg(channel, payload, retain = false) {
+      if (!mpSession.mqttClient || !mpSession.roomCode) return;
+      try {
+        mpSession.mqttClient.publish(
+          getMqttTopic(mpSession.roomCode, channel),
+          JSON.stringify(payload),
+          { qos: 0, retain }
+        );
+      } catch (e) {}
+    }
+
+    function publishAuthoritativeMpState(extraEvent = null) {
+      const snapshot = getCurrentMpRoomObject(extraEvent);
+      if (mpSession.transport === "cloud" && window.WordCrossCloud) {
+        window.WordCrossCloud.updateRoom(mpSession.roomCode, snapshot).catch(() => {});
+      } else if (mpSession.transport === "mqtt") {
+        publishMqttMsg("state", snapshot, true);
+      }
+    }
+
+    function startMpPresenceTimers() {
+      stopMpPresenceTimers();
+      mpSession.opponentLastSeen = Date.now();
+
+      mpSession.heartbeatInterval = setInterval(() => {
+        if (!mpSession.active || !mpSession.roomCode) return;
+        if (mpSession.transport === "mqtt") {
+          publishMqttMsg("action", { type: "ping", role: mpSession.role, ts: Date.now() });
+        } else if (mpSession.transport === "cloud" && window.WordCrossCloud) {
+          const patch = mpSession.role === "p1"
+            ? { p1Online: true, p1Ping: Date.now() }
+            : { p2Online: true, p2Ping: Date.now() };
+          window.WordCrossCloud.updateRoom(mpSession.roomCode, patch).catch(() => {});
+        }
+      }, 3500);
+
+      mpSession.presenceCheckInterval = setInterval(() => {
+        if (!mpSession.active || mpSession.status === "waiting") return;
+        const stale = (Date.now() - mpSession.opponentLastSeen) > 10500;
+        if (mpSession.role === "p1") {
+          mpSession.p2Online = !stale;
+        } else {
+          mpSession.p1Online = !stale;
+        }
+        updateMpScoreboardUI();
+      }, 3000);
+    }
+
+    function stopMpPresenceTimers() {
+      if (mpSession.joinRetryInterval) {
+        clearInterval(mpSession.joinRetryInterval);
+        mpSession.joinRetryInterval = null;
+      }
+      if (mpSession.heartbeatInterval) {
+        clearInterval(mpSession.heartbeatInterval);
+        mpSession.heartbeatInterval = null;
+      }
+      if (mpSession.presenceCheckInterval) {
+        clearInterval(mpSession.presenceCheckInterval);
+        mpSession.presenceCheckInterval = null;
+      }
+    }
+
+    function enterLiveMpGameScreen() {
+      closeMpLobbyModal();
+      resetMeaningBar();
+      startMpPresenceTimers();
+      showGameScreen();
+      updateMpScoreboardUI();
+      showFeedback(`Live Match started! Room ${mpSession.roomCode}`, "success");
+    }
+
+    function applyMpRoomSnapshot(roomData) {
+      if (!roomData || !mpSession.active) return;
+
+      if (roomData.status === "closed") {
+        const leaver = roomData.closedByName || (mpSession.role === "p1" ? mpSession.p2Name : mpSession.p1Name);
+        leaveMpRoom(false);
+        showRoomClosedNotice(leaver);
+        return;
+      }
+
+      const prevRound = mpSession.round;
+      const prevStatus = mpSession.status;
+
+      mpSession.status = roomData.status || mpSession.status;
+      mpSession.round = roomData.round || 1;
+      mpSession.p1Name = roomData.p1Name || "Player 1";
+      mpSession.p2Name = roomData.p2Name || "Player 2";
+      mpSession.p1Score = roomData.p1Score || 0;
+      mpSession.p2Score = roomData.p2Score || 0;
+
+      if (mpSession.role === "p1" && roomData.p2Online) {
+        mpSession.p2Online = true;
+        mpSession.opponentLastSeen = Date.now();
+      } else if (mpSession.role === "p2" && roomData.p1Online) {
+        mpSession.p1Online = true;
+        mpSession.opponentLastSeen = Date.now();
+      }
+
+      const isNewRound = mpSession.round !== prevRound || gameState.rootWord !== roomData.rootWord;
+      if (isNewRound) {
+        isLevelCompleting = false;
+        clearPostSolveNextButton();
+        resetMeaningBar();
+        const modal = document.getElementById("levelCompleteModal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      gameState.difficulty = roomData.difficulty || gameState.difficulty;
+      gameState.rootWord = roomData.rootWord || gameState.rootWord;
+      gameState.wheelLetters = Array.isArray(roomData.wheelLetters) ? [...roomData.wheelLetters] : gameState.wheelLetters;
+      gameState.rows = roomData.rows || gameState.rows;
+      gameState.cols = roomData.cols || gameState.cols;
+      gameState.targetWords = Array.isArray(roomData.targetWords) ? roomData.targetWords : gameState.targetWords;
+      gameState.revealedCells = roomData.revealedCells || {};
+      gameState.bonusWords = Array.isArray(roomData.bonusWords) ? roomData.bonusWords : [];
+
+      if (prevStatus === "waiting" && mpSession.status === "playing") {
+        enterLiveMpGameScreen();
+      } else if (activeScreen !== "game" && mpSession.status === "playing") {
+        enterLiveMpGameScreen();
+      }
+
+      if (roomData.lastEvent && roomData.lastEvent.id && roomData.lastEvent.id !== mpSession.lastEventId) {
+        mpSession.lastEventId = roomData.lastEvent.id;
+        const ev = roomData.lastEvent;
+        if (ev.word) {
+          showWordMeaning(ev.word);
+        }
+        if (ev.byRole && ev.byRole !== mpSession.role) {
+          const oppName = ev.byRole === "p1" ? mpSession.p1Name : mpSession.p2Name;
+          if (ev.type === "word") {
+            showFeedback(`${oppName} solved "${ev.word}"!`, "info");
+          } else if (ev.type === "bonus") {
+            showFeedback(`${oppName} found bonus "${ev.word}"!`, "bonus");
+          }
+        }
+      }
+
+      renderAll();
+      updateMpScoreboardUI();
+      checkLevelCompletion();
+    }
+
+    function handleIncomingMpAction(action) {
+      if (!action || !mpSession.active) return;
+
+      if (action.type === "ping") {
+        if (action.role !== mpSession.role) {
+          mpSession.opponentLastSeen = Date.now();
+          if (action.role === "p1") mpSession.p1Online = true;
+          if (action.role === "p2") mpSession.p2Online = true;
+          updateMpScoreboardUI();
+        }
+        return;
+      }
+
+      if (action.type === "leave") {
+        if (action.role !== mpSession.role) {
+          const leaverName = action.name || (action.role === "p1" ? mpSession.p1Name : mpSession.p2Name);
+          leaveMpRoom(false);
+          showRoomClosedNotice(leaverName);
+        }
+        return;
+      }
+
+      if (action.type === "join" && mpSession.role === "p1") {
+        mpSession.p2Name = action.name || "Player 2";
+        mpSession.p2Online = true;
+        mpSession.opponentLastSeen = Date.now();
+        const wasWaiting = mpSession.status === "waiting";
+        mpSession.status = "playing";
+        publishAuthoritativeMpState();
+        if (wasWaiting) {
+          enterLiveMpGameScreen();
+        } else {
+          updateMpScoreboardUI();
+        }
+        return;
+      }
+
+      if (action.type === "word" && action.role !== mpSession.role) {
+        const match = gameState.targetWords.find(t => t.word === action.word);
+        if (match && !match.found) {
+          match.found = true;
+          match.foundBy = action.role;
+          const animated = new Set();
+          for (let i = 0; i < match.word.length; i++) {
+            const r = match.dir === "H" ? match.row : match.row + i;
+            const c = match.dir === "H" ? match.col + i : match.col;
+            const k = `${r},${c}`;
+            gameState.revealedCells[k] = action.role === "p2" ? "p2" : "word";
+            animated.add(k);
+          }
+          const pts = action.word.length * 15;
+          if (action.role === "p1") mpSession.p1Score += pts;
+          else mpSession.p2Score += pts;
+
+          const oppName = action.role === "p1" ? mpSession.p1Name : mpSession.p2Name;
+          showFeedback(`${oppName} solved "${action.word}"!`, "info");
+          showWordMeaning(action.word);
+          renderGrid(animated, "anim-pop");
+          updateStatsUI();
+          updateMpScoreboardUI();
+          if (mpSession.role === "p1") publishAuthoritativeMpState();
+          checkLevelCompletion();
+        }
+        return;
+      }
+
+      if (action.type === "bonus" && action.role !== mpSession.role) {
+        if (!gameState.bonusWords.includes(action.word)) {
+          gameState.bonusWords.push(action.word);
+          const pts = action.word.length * 5;
+          if (action.role === "p1") mpSession.p1Score += pts;
+          else mpSession.p2Score += pts;
+
+          const oppName = action.role === "p1" ? mpSession.p1Name : mpSession.p2Name;
+          showFeedback(`${oppName} found bonus "${action.word}"!`, "bonus");
+          showWordMeaning(action.word);
+          updateStatsUI();
+          updateMpScoreboardUI();
+          if (mpSession.role === "p1") publishAuthoritativeMpState();
+        }
+        return;
+      }
+
+      if (action.type === "next_round") {
+        if (mpSession.role === "p1" && action.role === "p2") {
+          startNextMpRound();
         }
       }
     }
 
-    // ----------------------------------------------------------------------------
-    // 6. UI RENDERING (GRID, WHEEL, STATS, MODALS)
-    // ----------------------------------------------------------------------------
-    const gridWrapperEl = document.getElementById("gridWrapper");
+    async function createMpLiveRoom() {
+      const createBtn = document.getElementById("mpCreateRoomBtn");
+      if (createBtn) createBtn.disabled = true;
+      setMpLobbyStatus("Creating live room & building puzzle...", "info");
+
+      try {
+        backupSoloStateBeforeMp();
+        const myName = resolvePlayerName("Player 1");
+        const board = await buildPuzzleDataAsync(gameState.difficulty);
+
+        gameState.rootWord = board.rootWord;
+        gameState.wheelLetters = shuffleArray(board.rootWord.split(""));
+        gameState.rows = board.layout.rows;
+        gameState.cols = board.layout.cols;
+        gameState.targetWords = board.layout.words;
+        gameState.revealedCells = {};
+        gameState.bonusWords = [];
+
+        mpSession.active = true;
+        mpSession.role = "p1";
+        mpSession.status = "waiting";
+        mpSession.round = 1;
+        mpSession.p1Name = myName;
+        mpSession.p2Name = "Waiting...";
+        mpSession.p1Score = 0;
+        mpSession.p2Score = 0;
+        mpSession.p1Online = true;
+        mpSession.p2Online = false;
+
+        if (window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
+          mpSession.transport = "cloud";
+          mpSession.roomCode = "F" + generateRoomSuffix(5);
+          await window.WordCrossCloud.createRoom(mpSession.roomCode, getCurrentMpRoomObject());
+          mpSession.cloudUnsub = await window.WordCrossCloud.subscribeRoom(
+            mpSession.roomCode,
+            (data) => applyMpRoomSnapshot(data)
+          );
+        } else {
+          const { client, broker } = await connectFastestMqttBroker();
+          mpSession.transport = "mqtt";
+          mpSession.mqttClient = client;
+          mpSession.brokerInfo = broker;
+          mpSession.roomCode = broker.code + generateRoomSuffix(5);
+
+          const actionTopic = getMqttTopic(mpSession.roomCode, "action");
+          const stateTopic = getMqttTopic(mpSession.roomCode, "state");
+
+          const subscribeHostTopics = () => {
+            client.subscribe([actionTopic, stateTopic], () => {
+              publishAuthoritativeMpState();
+            });
+          };
+          subscribeHostTopics();
+          client.on("connect", subscribeHostTopics);
+
+          client.on("message", (topic, payloadBuf) => {
+            try {
+              const msg = JSON.parse(payloadBuf.toString());
+              if (topic === actionTopic) handleIncomingMpAction(msg);
+            } catch (e) {}
+          });
+        }
+
+        document.getElementById("mpLobbyChoiceView").classList.add("hidden");
+        document.getElementById("mpWaitingView").classList.remove("hidden");
+        document.getElementById("mpGeneratedCodeDisplay").textContent = mpSession.roomCode;
+        setMpLobbyStatus("Room live! Share this code with Player 2.", "success");
+      } catch (err) {
+        leaveMpRoom(false);
+        setMpLobbyStatus("Could not connect to live server. Check your internet.", "error");
+      } finally {
+        if (createBtn) createBtn.disabled = false;
+      }
+    }
+
+    async function joinMpLiveRoom() {
+      const codeInput = document.getElementById("mpJoinCodeInput");
+      const rawCode = (codeInput ? codeInput.value : "").trim().toUpperCase();
+      if (rawCode.length !== 6) {
+        setMpLobbyStatus("Please enter a valid 6-character Room Code.", "error");
+        return;
+      }
+
+      const joinBtn = document.getElementById("mpJoinRoomBtn");
+      if (joinBtn) joinBtn.disabled = true;
+      setMpLobbyStatus(`Connecting to room ${rawCode}...`, "info");
+
+      try {
+        backupSoloStateBeforeMp();
+        const myName = resolvePlayerName("Player 2");
+
+        mpSession.active = true;
+        mpSession.role = "p2";
+        mpSession.roomCode = rawCode;
+        mpSession.status = "waiting";
+        mpSession.p2Name = myName;
+        mpSession.p2Online = true;
+
+        if (rawCode.startsWith("F") && window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
+          mpSession.transport = "cloud";
+          const existing = await window.WordCrossCloud.getRoom(rawCode);
+          if (!existing || existing.status === "closed") {
+            throw new Error(`Room "${rawCode}" not found.`);
+          }
+          await window.WordCrossCloud.updateRoom(rawCode, {
+            p2Name: myName,
+            p2Online: true,
+            status: "playing"
+          });
+          mpSession.cloudUnsub = await window.WordCrossCloud.subscribeRoom(
+            rawCode,
+            (data) => applyMpRoomSnapshot(data)
+          );
+          applyMpRoomSnapshot({ ...existing, p2Name: myName, p2Online: true, status: "playing" });
+        } else {
+          const brokerPrefix = rawCode[0];
+          const broker = MQTT_BROKERS.find(b => b.code === brokerPrefix) || MQTT_BROKERS[0];
+          const { client } = await connectSingleMqttBroker(broker, 5000);
+          mpSession.transport = "mqtt";
+          mpSession.mqttClient = client;
+          mpSession.brokerInfo = broker;
+
+          const stateTopic = getMqttTopic(rawCode, "state");
+          const actionTopic = getMqttTopic(rawCode, "action");
+
+          let joinedConfirmed = false;
+
+          await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => {
+              if (!joinedConfirmed) {
+                reject(new Error(`Room "${rawCode}" not found. Make sure Host is waiting on the Room Code screen.`));
+              }
+            }, 9500);
+
+            const sendJoinHandshake = () => {
+              publishMqttMsg("action", { type: "join", role: "p2", name: myName, ts: Date.now() });
+            };
+
+            const subscribeGuestTopics = () => {
+              client.subscribe([stateTopic, actionTopic], () => {
+                sendJoinHandshake();
+              });
+            };
+            subscribeGuestTopics();
+            client.on("connect", subscribeGuestTopics);
+
+            mpSession.joinRetryInterval = setInterval(() => {
+              if (!joinedConfirmed && mpSession.active) {
+                sendJoinHandshake();
+              } else if (mpSession.joinRetryInterval) {
+                clearInterval(mpSession.joinRetryInterval);
+                mpSession.joinRetryInterval = null;
+              }
+            }, 1600);
+
+            client.on("message", (topic, payloadBuf) => {
+              try {
+                const msg = JSON.parse(payloadBuf.toString());
+                if (topic === stateTopic) {
+                  if (msg && msg.roomCode === rawCode && msg.status !== "closed") {
+                    if (!joinedConfirmed) {
+                      joinedConfirmed = true;
+                      clearTimeout(timeout);
+                      if (mpSession.joinRetryInterval) {
+                        clearInterval(mpSession.joinRetryInterval);
+                        mpSession.joinRetryInterval = null;
+                      }
+                      resolve();
+                    }
+                    applyMpRoomSnapshot(msg);
+                  }
+                } else if (topic === actionTopic) {
+                  handleIncomingMpAction(msg);
+                }
+              } catch (e) {}
+            });
+          });
+        }
+      } catch (err) {
+        leaveMpRoom(false);
+        setMpLobbyStatus(err.message || `Could not join room "${rawCode}".`, "error");
+      } finally {
+        if (joinBtn) joinBtn.disabled = false;
+      }
+    }
+
+    async function startNextMpRound() {
+      if (!mpSession.active) return;
+      if (mpSession.role === "p2" && mpSession.transport === "mqtt") {
+        publishMqttMsg("action", { type: "next_round", role: "p2", ts: Date.now() });
+        showFeedback("Starting next round...", "info");
+        return;
+      }
+
+      const board = await buildPuzzleDataAsync(gameState.difficulty);
+      mpSession.round += 1;
+      mpSession.status = "playing";
+      isLevelCompleting = false;
+      clearPostSolveNextButton();
+      resetMeaningBar();
+
+      gameState.rootWord = board.rootWord;
+      gameState.wheelLetters = shuffleArray(board.rootWord.split(""));
+      gameState.rows = board.layout.rows;
+      gameState.cols = board.layout.cols;
+      gameState.targetWords = board.layout.words;
+      gameState.revealedCells = {};
+      gameState.bonusWords = [];
+
+      publishAuthoritativeMpState();
+      renderAll();
+      updateMpScoreboardUI();
+    }
+
+    function leaveMpRoom(notifyPeer = true) {
+      if (notifyPeer && mpSession.active && mpSession.roomCode) {
+        const myName = mpSession.role === "p1" ? mpSession.p1Name : mpSession.p2Name;
+        if (mpSession.transport === "mqtt") {
+          publishMqttMsg("action", { type: "leave", role: mpSession.role, name: myName, ts: Date.now() });
+          publishMqttMsg("state", { roomCode: mpSession.roomCode, status: "closed", closedByName: myName }, true);
+        } else if (mpSession.transport === "cloud" && window.WordCrossCloud) {
+          window.WordCrossCloud.updateRoom(mpSession.roomCode, { status: "closed", closedByName: myName }).catch(() => {});
+        }
+      }
+
+      stopMpPresenceTimers();
+
+      if (mpSession.cloudUnsub) {
+        try { mpSession.cloudUnsub(); } catch (e) {}
+        mpSession.cloudUnsub = null;
+      }
+      if (mpSession.mqttClient) {
+        const clientToClose = mpSession.mqttClient;
+        mpSession.mqttClient = null;
+        setTimeout(() => {
+          try { clientToClose.end(true); } catch (e) {}
+        }, 120);
+      }
+
+      mpSession.active = false;
+      mpSession.transport = null;
+      mpSession.roomCode = "";
+      mpSession.role = null;
+      mpSession.status = "idle";
+      mpSession.p1Online = false;
+      mpSession.p2Online = false;
+      mpSession.opponentLastSeen = 0;
+      isLevelCompleting = false;
+      clearPostSolveNextButton();
+
+      restoreSoloStateIfNeeded();
+      updateMpScoreboardUI();
+      showHomeScreen();
+    }
+
+    window.addEventListener("beforeunload", () => {
+      if (mpSession.active) {
+        leaveMpRoom(true);
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && mpSession.active && mpSession.transport === "mqtt" && mpSession.mqttClient) {
+        if (!mpSession.mqttClient.connected) {
+          try { mpSession.mqttClient.reconnect(); } catch (e) {}
+        }
+      }
+    });
+
+    /**
+     * ============================================================================
+     * 6. UI RENDERING (GRID, WHEEL, STATS, MODALS)
+     * ============================================================================
+     */
     const gridEl = document.getElementById("crosswordGrid");
     const wheelEl = document.getElementById("letterWheel");
     const wheelNodesLayer = document.getElementById("wheelNodesLayer");
@@ -3147,22 +3064,14 @@
     function computeResponsiveCellSize() {
       const cols = Math.max(gameState.cols, 4);
       const rows = Math.max(gameState.rows, 4);
-      const isDesktop = window.innerWidth >= 1024;
+      const wrapper = document.getElementById("gridWrapper");
+      const availW = (wrapper && wrapper.clientWidth > 60) ? wrapper.clientWidth - 20 : Math.min(440, window.innerWidth - 36);
+      const availH = (wrapper && wrapper.clientHeight > 60) ? wrapper.clientHeight - 16 : window.innerHeight * 0.42;
 
-      const availWidth = gridWrapperEl && gridWrapperEl.clientWidth > 60
-        ? gridWrapperEl.clientWidth - 12
-        : (isDesktop ? Math.min(540, window.innerWidth * 0.52) : Math.min(440, window.innerWidth - 28));
-
-      const availHeight = gridWrapperEl && gridWrapperEl.clientHeight > 60
-        ? gridWrapperEl.clientHeight - 8
-        : (isDesktop ? window.innerHeight * 0.62 : window.innerHeight * 0.34);
-
-      const gap = 4;
-      const padding = 20;
-      const sizeByWidth = Math.floor((availWidth - padding - (cols - 1) * gap) / cols);
-      const sizeByHeight = Math.floor((availHeight - padding - (rows - 1) * gap) / rows);
+      const sizeByWidth = Math.floor((availW - 22 - (cols - 1) * 4) / cols);
+      const sizeByHeight = Math.floor((availH - 22 - (rows - 1) * 4) / rows);
       const rawSize = Math.min(sizeByWidth, sizeByHeight);
-      return Math.max(20, Math.min(46, rawSize));
+      return Math.max(24, Math.min(46, rawSize));
     }
 
     function renderGrid(animatedCells = new Set(), animClass = "anim-pop") {
@@ -3178,9 +3087,11 @@
           const r = item.dir === "H" ? item.row : item.row + i;
           const c = item.dir === "H" ? item.col + i : item.col;
           const k = `${r},${c}`;
+          const prev = activeMap.get(k);
           activeMap.set(k, {
             letter: item.word[i],
-            found: item.found
+            found: (prev && prev.found) || item.found,
+            foundBy: (prev && prev.foundBy) || item.foundBy || null
           });
         }
       }
@@ -3201,8 +3112,8 @@
 
             if (isRevealed) {
               const isHintOnly = revealType === "hint" && !cellData.found;
-              const isP2Cell = revealType === "p2";
-              div.className = `cw-cell ${isHintOnly ? "hint-revealed" : (isP2Cell ? "revealed-p2" : "revealed")}`;
+              const isP2Tile = !isHintOnly && (revealType === "p2" || cellData.foundBy === "p2");
+              div.className = `cw-cell ${isHintOnly ? "hint-revealed" : (isP2Tile ? "revealed-p2" : "revealed")}`;
               if (animatedCells.has(k)) {
                 div.classList.add(animClass);
               }
@@ -3227,16 +3138,14 @@
       const count = letters.length;
       if (count === 0) return;
 
-      const innerWidth = wheelEl.clientWidth || 240;
-      const innerHeight = wheelEl.clientHeight || 240;
-      const centerX = innerWidth / 2;
-      const centerY = innerHeight / 2;
-      const radius = Math.min(innerWidth, innerHeight) * 0.34;
+      const wheelSize = wheelEl.offsetWidth || 216;
+      const center = wheelSize / 2;
+      const radius = wheelSize * 0.34;
 
       letters.forEach((char, idx) => {
         const angle = (idx / count) * (Math.PI * 2) - Math.PI / 2;
-        const x = centerX + radius * Math.cos(angle);
-        const y = centerY + radius * Math.sin(angle);
+        const x = center + radius * Math.cos(angle);
+        const y = center + radius * Math.sin(angle);
 
         const node = document.createElement("div");
         node.className = "wheel-node";
@@ -3252,50 +3161,46 @@
     }
 
     function updateStatsUI() {
-      if (mpSession.active) {
-        document.getElementById("levelBadge").textContent = `Round ${mpSession.round}`;
-        document.getElementById("mpP1Name").textContent = mpSession.p1Name;
-        document.getElementById("mpP2Name").textContent = mpSession.p2Name;
-        document.getElementById("mpP1Score").textContent = mpSession.p1Score;
-        document.getElementById("mpP2Score").textContent = mpSession.p2Score;
-      } else {
-        document.getElementById("levelBadge").textContent = `Level ${gameState.level}`;
-      }
-      document.getElementById("homeLevelDisplay").textContent = gameState.level;
-      document.getElementById("resumeBadge").textContent = `Level ${gameState.level}`;
-      document.getElementById("difficultySelect").value = gameState.difficulty;
-      document.getElementById("scoreDisplay").textContent = gameState.score;
-
       const foundCount = gameState.targetWords.filter(w => w.found).length;
       const totalCount = gameState.targetWords.length;
+
+      document.getElementById("levelBadge").textContent = mpSession.active
+        ? `Round ${mpSession.round}`
+        : `Level ${gameState.level}`;
+      document.getElementById("homeLevelDisplay").textContent = gameState.level;
+      document.getElementById("difficultySelect").value = gameState.difficulty;
+      document.getElementById("scoreDisplay").textContent = gameState.score;
+      document.getElementById("homeHintsDisplay").textContent = gameState.hints;
+      document.getElementById("homeProgressDisplay").textContent = `${foundCount} / ${totalCount}`;
       document.getElementById("progressDisplay").textContent = `${foundCount} / ${totalCount}`;
-      if (!mpSession.active) {
-        document.getElementById("homeProgressDisplay").textContent = `${foundCount} / ${totalCount}`;
+
+      const resumeBtn = document.getElementById("resumeGameBtn");
+      const resumeBadge = document.getElementById("resumeBadge");
+      if (resumeBtn) {
+        const hasBoard = totalCount > 0 && foundCount < totalCount;
+        resumeBtn.classList.toggle("hidden", !hasBoard);
+        if (resumeBadge) resumeBadge.textContent = `Level ${gameState.level}`;
       }
 
       document.getElementById("hintCountDisplay").textContent = gameState.hints;
-      if (!mpSession.active) {
-        document.getElementById("homeHintsDisplay").textContent = gameState.hints;
-      }
-      document.getElementById("hintBtn").disabled = gameState.hints <= 0;
-
-      // Show Resume button when a puzzle is ready to continue
-      const resumeBtn = document.getElementById("resumeGameBtn");
-      if (resumeBtn) {
-        const hasActiveBoard = totalCount > 0 && foundCount < totalCount;
-        resumeBtn.classList.toggle("hidden", !hasActiveBoard);
+      const hintBtn = document.getElementById("hintBtn");
+      if (hintBtn) {
+        hintBtn.disabled = mpSession.active || gameState.hints <= 0;
+        hintBtn.classList.toggle("opacity-40", mpSession.active);
       }
 
       document.getElementById("bonusCountDisplay").textContent = gameState.bonusWords.length;
-      document.getElementById("bonusProgressText").textContent = `${gameState.bonusProgress} / 10`;
+      document.getElementById("bonusProgressText").textContent = `${gameState.bonusProgress} / ${BONUS_WORDS_PER_HINT}`;
 
       const bonusListEl = document.getElementById("bonusWordsList");
-      if (gameState.bonusWords.length === 0) {
-        bonusListEl.innerHTML = `<span class="text-xs text-stone-400 italic">No bonus words discovered in this puzzle yet.</span>`;
-      } else {
-        bonusListEl.innerHTML = gameState.bonusWords
-          .map(w => `<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-xs border border-amber-300">${w}</span>`)
-          .join("");
+      if (bonusListEl) {
+        if (gameState.bonusWords.length === 0) {
+          bonusListEl.innerHTML = `<span class="text-xs text-stone-400 italic">No bonus words discovered in this puzzle yet.</span>`;
+        } else {
+          bonusListEl.innerHTML = gameState.bonusWords
+            .map(w => `<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-xs border border-amber-300">${w}</span>`)
+            .join("");
+        }
       }
     }
 
@@ -3304,22 +3209,21 @@
       renderGrid();
       renderWheel();
       updateStatsUI();
+      updateMpScoreboardUI();
     }
 
-    // ----------------------------------------------------------------------------
-    // 7. INTERACTIVE WHEEL DRAG, TAP & KEYBOARD CONTROLLER
-    // ----------------------------------------------------------------------------
+    /**
+     * ============================================================================
+     * 7. INTERACTIVE WHEEL DRAG, TAP & KEYBOARD CONTROLLER
+     * ============================================================================
+     */
     let isDragging = false;
     let selectedIndices = [];
     let pointerPos = null;
 
     function updateSelectionVisuals() {
       wheelNodeElements.forEach(item => {
-        if (selectedIndices.includes(item.index)) {
-          item.el.classList.add("selected");
-        } else {
-          item.el.classList.remove("selected");
-        }
+        item.el.classList.toggle("selected", selectedIndices.includes(item.index));
       });
 
       const currentWord = selectedIndices.map(i => gameState.wheelLetters[i]).join("");
@@ -3353,17 +3257,12 @@
 
     function getRelativeWheelCoords(clientX, clientY) {
       const rect = wheelEl.getBoundingClientRect();
-      return {
-        x: clientX - rect.left - wheelEl.clientLeft,
-        y: clientY - rect.top - wheelEl.clientTop
-      };
+      return { x: clientX - rect.left, y: clientY - rect.top };
     }
 
-    function findNodeAtPoint(x, y, hitRadius = 32) {
+    function findNodeAtPoint(x, y, hitRadius = 30) {
       for (const node of wheelNodeElements) {
-        const dx = x - node.x;
-        const dy = y - node.y;
-        if (Math.hypot(dx, dy) <= hitRadius) {
+        if (Math.hypot(x - node.x, y - node.y) <= hitRadius) {
           return node;
         }
       }
@@ -3371,16 +3270,13 @@
     }
 
     function handleWheelPointerDown(clientX, clientY) {
+      if (isLevelCompleting) return;
       const pos = getRelativeWheelCoords(clientX, clientY);
-      const hitNode = findNodeAtPoint(pos.x, pos.y, 34);
+      const hitNode = findNodeAtPoint(pos.x, pos.y, 32);
       if (!hitNode) return;
 
       isDragging = true;
       pointerPos = pos;
-
-      if (selectedIndices.length === 1 && selectedIndices[0] === hitNode.index) {
-        return;
-      }
 
       if (!selectedIndices.includes(hitNode.index)) {
         selectedIndices.push(hitNode.index);
@@ -3393,7 +3289,7 @@
       const pos = getRelativeWheelCoords(clientX, clientY);
       pointerPos = pos;
 
-      const hitNode = findNodeAtPoint(pos.x, pos.y, 28);
+      const hitNode = findNodeAtPoint(pos.x, pos.y, 26);
       if (hitNode) {
         const alreadyIdx = selectedIndices.indexOf(hitNode.index);
         if (alreadyIdx === -1) {
@@ -3415,8 +3311,6 @@
         const formedWord = selectedIndices.map(i => gameState.wheelLetters[i]).join("");
         submitWordAttempt(formedWord);
         clearSelection();
-      } else if (selectedIndices.length === 1) {
-        updateSelectionVisuals();
       }
     }
 
@@ -3434,16 +3328,14 @@
     wheelEl.addEventListener("touchstart", e => {
       if (e.touches.length > 0) {
         e.preventDefault();
-        const t = e.touches[0];
-        handleWheelPointerDown(t.clientX, t.clientY);
+        handleWheelPointerDown(e.touches[0].clientX, e.touches[0].clientY);
       }
     }, { passive: false });
 
     wheelEl.addEventListener("touchmove", e => {
       if (isDragging && e.touches.length > 0) {
         e.preventDefault();
-        const t = e.touches[0];
-        handleWheelPointerMove(t.clientX, t.clientY);
+        handleWheelPointerMove(e.touches[0].clientX, e.touches[0].clientY);
       }
     }, { passive: false });
 
@@ -3461,13 +3353,12 @@
     });
 
     window.addEventListener("keydown", e => {
-      if (activeScreen !== "game") return;
+      if (activeScreen !== "game" || isLevelCompleting) return;
+      if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")) return;
       if (!document.getElementById("levelCompleteModal").classList.contains("hidden") ||
           !document.getElementById("helpModal").classList.contains("hidden") ||
           !document.getElementById("bonusWordsModal").classList.contains("hidden") ||
-          !document.getElementById("confirmNewModal").classList.contains("hidden") ||
-          !document.getElementById("settingsModal").classList.contains("hidden") ||
-          !document.getElementById("installGuideModal").classList.contains("hidden")) {
+          !document.getElementById("settingsModal").classList.contains("hidden")) {
         return;
       }
 
@@ -3496,9 +3387,11 @@
       }
     });
 
-    // ----------------------------------------------------------------------------
-    // 8. WORD SUBMISSION, HINTS & LEVEL COMPLETION LOGIC
-    // ----------------------------------------------------------------------------
+    /**
+     * ============================================================================
+     * 8. WORD SUBMISSION, HINTS & POST-SOLVE 3-SECOND NEXT BUTTON
+     * ============================================================================
+     */
     let toastTimeout = null;
     let isValidatingWord = false;
 
@@ -3514,7 +3407,7 @@
         info: "bg-sky-600 text-white"
       };
 
-      feedbackToast.className = `transition-all duration-200 px-3.5 py-1 rounded-full text-xs font-bold shadow-md opacity-100 ${styles[type] || styles.info}`;
+      feedbackToast.className = `pointer-events-none transition-all duration-200 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shadow-md absolute z-20 opacity-100 ${styles[type] || styles.info}`;
       toastTimeout = setTimeout(() => {
         feedbackToast.classList.remove("opacity-100");
         feedbackToast.classList.add("opacity-0");
@@ -3556,50 +3449,37 @@
         return;
       }
 
-      // Only accept/award words whose length is actually expected in the current puzzle
-      const expectedLengths = new Set(gameState.targetWords.map(t => t.word.length));
-      if (!expectedLengths.has(clean.length)) {
-        showFeedback(`No ${clean.length}-letter words in this puzzle!`, "warning");
-        triggerShakeBanner();
-        return;
-      }
-
       const targetMatch = gameState.targetWords.find(t => t.word === clean);
       if (targetMatch) {
         if (targetMatch.found) {
-          const solverLabel = mpSession.active && targetMatch.solvedBy
-            ? (targetMatch.solvedBy === mpSession.role ? "you" : (targetMatch.solvedBy === "p1" ? mpSession.p1Name : mpSession.p2Name))
-            : "";
-          showFeedback(solverLabel ? `"${clean}" already claimed by ${solverLabel}!` : `"${clean}" already solved!`, "warning");
+          showFeedback(`"${clean}" already solved!`, "warning");
           highlightExistingWordOnGrid(targetMatch);
           return;
         }
 
         targetMatch.found = true;
-        const cellOwnerTag = mpSession.active ? mpSession.role : "word";
-        if (mpSession.active) {
-          targetMatch.solvedBy = mpSession.role;
-        }
-
+        targetMatch.foundBy = mpSession.active ? mpSession.role : "p1";
         const newlyAnimated = new Set();
         for (let i = 0; i < targetMatch.word.length; i++) {
           const r = targetMatch.dir === "H" ? targetMatch.row : targetMatch.row + i;
           const c = targetMatch.dir === "H" ? targetMatch.col + i : targetMatch.col;
           const k = `${r},${c}`;
-          gameState.revealedCells[k] = cellOwnerTag;
+          gameState.revealedCells[k] = (mpSession.active && mpSession.role === "p2") ? "p2" : "word";
           newlyAnimated.add(k);
         }
 
         const earnedPts = clean.length * 15;
         if (mpSession.active) {
-          if (mpSession.role === "p1") {
-            mpSession.p1Score += earnedPts;
-            mpSession.p1Words += 1;
-          } else {
-            mpSession.p2Score += earnedPts;
-            mpSession.p2Words += 1;
+          if (mpSession.role === "p1") mpSession.p1Score += earnedPts;
+          else mpSession.p2Score += earnedPts;
+
+          const ev = { id: `${Date.now()}_${Math.random()}`, type: "word", word: clean, byRole: mpSession.role };
+          if (mpSession.transport === "mqtt") {
+            publishMqttMsg("action", { type: "word", word: clean, role: mpSession.role, ts: Date.now() });
+            if (mpSession.role === "p1") publishAuthoritativeMpState(ev);
+          } else if (mpSession.transport === "cloud") {
+            publishAuthoritativeMpState(ev);
           }
-          sendMpAction({ type: "word", word: clean, pts: earnedPts });
         } else {
           gameState.score += earnedPts;
           saveGameState();
@@ -3609,23 +3489,25 @@
         showWordMeaning(clean);
         renderGrid(newlyAnimated, "anim-pop");
         updateStatsUI();
+        updateMpScoreboardUI();
         checkLevelCompletion();
         return;
       }
 
       if (gameState.bonusWords.includes(clean)) {
         showFeedback(`"${clean}" already in Bonus Words!`, "warning");
-        showWordMeaning(clean);
+        return;
+      }
+
+      const validLengths = new Set(gameState.targetWords.map(w => w.word.length));
+      if (!validLengths.has(clean.length)) {
+        showFeedback(`No ${clean.length}-letter words in this grid`, "warning");
+        triggerShakeBanner();
         return;
       }
 
       isValidatingWord = true;
       try {
-        if (isLikelyPluralWord(clean, OFFLINE_DICTIONARY_SET)) {
-          showFeedback("Plurals are not accepted!", "warning");
-          triggerShakeBanner();
-          return;
-        }
         const valid = await isValidWord(clean);
         if (valid) {
           gameState.bonusWords.push(clean);
@@ -3635,25 +3517,32 @@
             if (mpSession.role === "p1") mpSession.p1Score += bonusPts;
             else mpSession.p2Score += bonusPts;
             showFeedback(`Bonus "${clean}"! +${bonusPts} pts`, "bonus");
-            sendMpAction({ type: "bonus", word: clean, pts: bonusPts });
+
+            const ev = { id: `${Date.now()}_${Math.random()}`, type: "bonus", word: clean, byRole: mpSession.role };
+            if (mpSession.transport === "mqtt") {
+              publishMqttMsg("action", { type: "bonus", word: clean, role: mpSession.role, ts: Date.now() });
+              if (mpSession.role === "p1") publishAuthoritativeMpState(ev);
+            } else if (mpSession.transport === "cloud") {
+              publishAuthoritativeMpState(ev);
+            }
           } else {
             gameState.bonusProgress += 1;
             gameState.score += bonusPts;
-
-            if (gameState.bonusProgress >= 10) {
+            if (gameState.bonusProgress >= BONUS_WORDS_PER_HINT) {
               gameState.bonusProgress = 0;
               gameState.hints += 1;
               showFeedback(`Bonus "${clean}"! +1 Hint Earned!`, "bonus");
             } else {
-              showFeedback(`Bonus Word "${clean}"! (${gameState.bonusProgress}/10)`, "bonus");
+              showFeedback(`Bonus Word "${clean}"! (${gameState.bonusProgress}/${BONUS_WORDS_PER_HINT})`, "bonus");
             }
             saveGameState();
           }
 
           showWordMeaning(clean);
           updateStatsUI();
+          updateMpScoreboardUI();
         } else {
-          showFeedback(`"${clean}" is not in dictionary`, "error");
+          showFeedback(`"${clean}" is not a valid word`, "error");
           triggerShakeBanner();
         }
       } finally {
@@ -3662,7 +3551,10 @@
     }
 
     function useHint() {
-      if (isLevelCompleting) return;
+      if (mpSession.active) {
+        showFeedback("Hints are disabled in 2-Player Live mode!", "warning");
+        return;
+      }
       if (gameState.hints <= 0) {
         showFeedback("No hints left! Solve a puzzle or find 10 bonus words.", "warning");
         return;
@@ -3691,6 +3583,7 @@
       gameState.hints -= 1;
 
       const animatedSet = new Set([randomCoord]);
+      let completedWordByHint = null;
 
       for (const item of gameState.targetWords) {
         if (item.found) continue;
@@ -3706,27 +3599,98 @@
         }
         if (allCellsFilled) {
           item.found = true;
-          if (mpSession.active) item.solvedBy = mpSession.role;
+          completedWordByHint = item.word;
           for (let i = 0; i < item.word.length; i++) {
             const r = item.dir === "H" ? item.row : item.row + i;
             const c = item.dir === "H" ? item.col + i : item.col;
             const k = `${r},${c}`;
-            gameState.revealedCells[k] = mpSession.active ? mpSession.role : "word";
+            gameState.revealedCells[k] = "word";
             animatedSet.add(k);
           }
-          showWordMeaning(item.word);
         }
       }
 
       showFeedback("Hint used! 1 letter revealed.", "info");
-      if (mpSession.active) {
-        sendMpAction({ type: "hint", coord: randomCoord });
-      } else {
-        saveGameState();
-      }
+      if (completedWordByHint) showWordMeaning(completedWordByHint);
+      saveGameState();
       renderGrid(animatedSet, "anim-hint");
       updateStatsUI();
       checkLevelCompletion();
+    }
+
+    function openLevelCompleteModal() {
+      clearPostSolveNextButton();
+      if (!isLevelCompleting) return;
+
+      if (mpSession.active) {
+        const myScore = mpSession.role === "p1" ? mpSession.p1Score : mpSession.p2Score;
+        const oppScore = mpSession.role === "p1" ? mpSession.p2Score : mpSession.p1Score;
+        const oppName = mpSession.role === "p1" ? mpSession.p2Name : mpSession.p1Name;
+        const resultTitle = myScore > oppScore ? "You Win!" : (myScore < oppScore ? `${oppName} Wins!` : "It's a Tie!");
+
+        document.getElementById("completeSubtitle").textContent = `Round ${mpSession.round} Live Match Complete!`;
+        document.getElementById("modalRewardTitle").textContent = "Match Result";
+        document.getElementById("modalRewardText").textContent = resultTitle;
+        document.getElementById("modalStat1Label").textContent = mpSession.p1Name;
+        document.getElementById("modalStat2Label").textContent = mpSession.p2Name;
+        document.getElementById("modalStat3Label").textContent = "Words";
+        document.getElementById("modalWordsCount").textContent = mpSession.p1Score;
+        document.getElementById("modalBonusCount").textContent = mpSession.p2Score;
+        document.getElementById("modalHintsCount").textContent = gameState.targetWords.length;
+        document.getElementById("nextPuzzleBtnText").textContent = "Play Next Round";
+      } else {
+        document.getElementById("completeSubtitle").textContent =
+          `You completed Level ${gameState.level} (${DIFFICULTY_CONFIG[gameState.difficulty].label})!`;
+        document.getElementById("modalRewardTitle").textContent = "Level Completion Reward";
+        document.getElementById("modalRewardText").textContent = "+1 Free Hint Awarded!";
+        document.getElementById("modalStat1Label").textContent = "Words";
+        document.getElementById("modalStat2Label").textContent = "Bonus";
+        document.getElementById("modalStat3Label").textContent = "Total Hints";
+        document.getElementById("modalWordsCount").textContent = gameState.targetWords.length;
+        document.getElementById("modalBonusCount").textContent = gameState.bonusWords.length;
+        document.getElementById("modalHintsCount").textContent = gameState.hints;
+        document.getElementById("nextPuzzleBtnText").textContent = "Next Puzzle";
+      }
+
+      const modal = document.getElementById("levelCompleteModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function startPostSolveNextCountdown() {
+      clearPostSolveNextButton();
+      const btn = document.getElementById("postSolveNextBtn");
+      const progress = document.getElementById("postSolveNextProgress");
+      const timerEl = document.getElementById("postSolveNextTimer");
+
+      if (!btn) {
+        levelCompleteTimeout = setTimeout(openLevelCompleteModal, 3000);
+        return;
+      }
+
+      let remaining = 3;
+      if (timerEl) timerEl.textContent = `${remaining}s`;
+
+      btn.classList.remove("hidden");
+      btn.classList.add("flex");
+
+      if (progress) {
+        progress.classList.remove("anim-next-fill");
+        progress.style.width = "0%";
+        void progress.offsetWidth;
+        progress.classList.add("anim-next-fill");
+      }
+
+      levelCompleteInterval = setInterval(() => {
+        remaining -= 1;
+        if (timerEl && remaining > 0) {
+          timerEl.textContent = `${remaining}s`;
+        }
+      }, 1000);
+
+      levelCompleteTimeout = setTimeout(() => {
+        openLevelCompleteModal();
+      }, 3000);
     }
 
     function checkLevelCompletion() {
@@ -3745,43 +3709,7 @@
       updateStatsUI();
 
       launchConfetti();
-
-      // Wait 3 seconds after the last word is completed so the user can read its meaning
-      setTimeout(() => {
-        if (mpSession.active) {
-          const myScore = mpSession.role === "p1" ? mpSession.p1Score : mpSession.p2Score;
-          const oppScore = mpSession.role === "p1" ? mpSession.p2Score : mpSession.p1Score;
-          const oppName = mpSession.role === "p1" ? mpSession.p2Name : mpSession.p1Name;
-          const resultTitle = myScore > oppScore ? "You Win!" : (myScore < oppScore ? `${oppName} Wins!` : "It's a Tie!");
-
-          document.getElementById("completeSubtitle").textContent = `Round ${mpSession.round} Live Match Complete!`;
-          document.getElementById("modalRewardTitle").textContent = "Match Result";
-          document.getElementById("modalRewardText").textContent = resultTitle;
-          document.getElementById("modalStat1Label").textContent = mpSession.p1Name;
-          document.getElementById("modalStat2Label").textContent = mpSession.p2Name;
-          document.getElementById("modalStat3Label").textContent = "Words";
-          document.getElementById("modalWordsCount").textContent = mpSession.p1Score;
-          document.getElementById("modalBonusCount").textContent = mpSession.p2Score;
-          document.getElementById("modalHintsCount").textContent = gameState.targetWords.length;
-          document.getElementById("nextPuzzleBtnText").textContent = "Play Next Round";
-        } else {
-          document.getElementById("completeSubtitle").textContent =
-            `You completed Level ${gameState.level} (${DIFFICULTY_CONFIG[gameState.difficulty].label})!`;
-          document.getElementById("modalRewardTitle").textContent = "Level Completion Reward";
-          document.getElementById("modalRewardText").textContent = "+1 Free Hint Awarded!";
-          document.getElementById("modalStat1Label").textContent = "Words";
-          document.getElementById("modalStat2Label").textContent = "Bonus";
-          document.getElementById("modalStat3Label").textContent = "Total Hints";
-          document.getElementById("modalWordsCount").textContent = gameState.targetWords.length;
-          document.getElementById("modalBonusCount").textContent = gameState.bonusWords.length;
-          document.getElementById("modalHintsCount").textContent = gameState.hints;
-          document.getElementById("nextPuzzleBtnText").textContent = "Next Puzzle";
-        }
-
-        const modal = document.getElementById("levelCompleteModal");
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
-      }, 3000);
+      startPostSolveNextCountdown();
     }
 
     function launchConfetti() {
@@ -3799,126 +3727,20 @@
       }
     }
 
-    // ----------------------------------------------------------------------------
-    // 9. EVENT LISTENERS & INITIALIZATION
-    // ----------------------------------------------------------------------------
-    document.getElementById("backHomeBtn").addEventListener("click", () => {
-      if (mpSession.active) {
-        leaveMultiplayerMatch(true);
-      } else {
-        showHomeScreen();
-      }
-    });
-
-    // 2-Player Live Lobby Listeners
-    document.getElementById("openMultiplayerBtn").addEventListener("click", () => {
-      const nameInput = document.getElementById("mpPlayerNameInput");
-      if (nameInput) {
-        nameInput.value = getSavedMpName();
-      }
-      const diffKey = document.getElementById("difficultySelect").value || "medium";
-      document.getElementById("mpSelectedDiffTag").textContent = (DIFFICULTY_CONFIG[diffKey] || DIFFICULTY_CONFIG.medium).label;
-      document.getElementById("mpLobbyChoiceView").classList.remove("hidden");
-      document.getElementById("mpWaitingView").classList.add("hidden");
-      showMpLobbyMessage("");
-
-      const modal = document.getElementById("multiplayerLobbyModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    });
-
-    const closeMpLobby = () => {
-      if (mpSession.active && mpSession.status === "waiting") {
-        leaveMultiplayerMatch(false);
-      }
-      const modal = document.getElementById("multiplayerLobbyModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    };
-    document.getElementById("closeMpLobbyBtn").addEventListener("click", closeMpLobby);
-    document.getElementById("mpCancelWaitBtn").addEventListener("click", closeMpLobby);
-    document.getElementById("closeMpRoomClosedBtn").addEventListener("click", () => {
-      const modal = document.getElementById("mpRoomClosedModal");
-      if (modal) {
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
-      }
-    });
-    document.getElementById("mpCreateRoomBtn").addEventListener("click", createLiveRoom);
-    document.getElementById("mpJoinRoomBtn").addEventListener("click", joinLiveRoom);
-    document.getElementById("mpCopyCodeBtn").addEventListener("click", () => {
-      if (!mpSession.roomCode) return;
-      copyTextFallback(mpSession.roomCode);
-      showMpLobbyMessage(`Room code "${mpSession.roomCode}" copied! Send it to Player 2.`, "success");
-    });
-
-    document.getElementById("mpShareLinkBtn").addEventListener("click", async () => {
-      if (!mpSession.roomCode) return;
-      const baseUrl = window.location.origin + window.location.pathname;
-      const inviteUrl = `${baseUrl}?room=${mpSession.roomCode}`;
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: "WordCross 2-Player Match",
-            text: `Join my live WordCross match! Room code: ${mpSession.roomCode}`,
-            url: inviteUrl
-          });
-          return;
-        } catch (e) {}
-      }
-      copyTextFallback(inviteUrl);
-      showMpLobbyMessage("Invite link copied! Send it to Player 2.", "success");
-    });
-
+    /**
+     * ============================================================================
+     * 9. EVENT LISTENERS & INITIALIZATION
+     * ============================================================================
+     */
     document.getElementById("resumeGameBtn").addEventListener("click", () => {
       showGameScreen();
     });
 
-    document.getElementById("settingsBtn").addEventListener("click", () => {
-      applySettingsUI();
-      const modal = document.getElementById("settingsModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    });
-
-    const closeSettingsModal = () => {
-      const modal = document.getElementById("settingsModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    };
-    document.getElementById("closeSettingsModalBtn").addEventListener("click", closeSettingsModal);
-    document.getElementById("doneSettingsBtn").addEventListener("click", closeSettingsModal);
-
-    document.getElementById("meaningToggleBtn").addEventListener("click", () => {
-      if (!gameState.settings) gameState.settings = { showMeanings: true };
-      gameState.settings.showMeanings = !gameState.settings.showMeanings;
-      applySettingsUI();
-      saveGameState();
-    });
-
-    document.getElementById("checkUpdateBtn").addEventListener("click", async () => {
-      const statusEl = document.getElementById("updateCheckStatus");
-      const iconEl = document.getElementById("checkUpdateIcon");
-      if (iconEl) iconEl.classList.add("fa-spin");
-      if (statusEl) statusEl.textContent = "Checking for latest version...";
-
-      try {
-        if ("serviceWorker" in navigator) {
-          const reg = await navigator.serviceWorker.getRegistration();
-          if (reg) {
-            await reg.update();
-            if (reg.waiting || reg.installing) {
-              if (statusEl) statusEl.textContent = "New version found! Reloading...";
-              setTimeout(() => window.location.reload(), 600);
-              return;
-            }
-          }
-        }
-        if (statusEl) statusEl.textContent = `You're on the latest version (${APP_VERSION}).`;
-      } catch (e) {
-        if (statusEl) statusEl.textContent = `Current version: ${APP_VERSION}`;
-      } finally {
-        if (iconEl) iconEl.classList.remove("fa-spin");
+    document.getElementById("backHomeBtn").addEventListener("click", () => {
+      if (mpSession.active) {
+        leaveMpRoom(true);
+      } else {
+        showHomeScreen();
       }
     });
 
@@ -3931,17 +3753,15 @@
 
     document.getElementById("hintBtn").addEventListener("click", useHint);
 
-    document.getElementById("newGameBtn").addEventListener("click", async () => {
-      const selectedDiff = document.getElementById("difficultySelect").value;
+    document.getElementById("newGameBtn").addEventListener("click", () => {
       const anyProgress = gameState.targetWords.some(w => w.found) || Object.keys(gameState.revealedCells).length > 0;
-      const allDone = gameState.targetWords.every(w => w.found);
+      const allDone = gameState.targetWords.length > 0 && gameState.targetWords.every(w => w.found);
       if (anyProgress && !allDone) {
         const modal = document.getElementById("confirmNewModal");
         modal.classList.remove("hidden");
         modal.classList.add("flex");
       } else {
-        await generateNewPuzzle(selectedDiff, false);
-        showGameScreen();
+        generateNewPuzzle(gameState.difficulty, false).then(() => showGameScreen());
       }
     });
 
@@ -3951,18 +3771,18 @@
       modal.classList.remove("flex");
     });
 
-    document.getElementById("confirmNewGameBtn").addEventListener("click", async () => {
+    document.getElementById("confirmNewGameBtn").addEventListener("click", () => {
       const modal = document.getElementById("confirmNewModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
-      const selectedDiff = document.getElementById("difficultySelect").value;
-      await generateNewPuzzle(selectedDiff, false);
-      showGameScreen();
+      generateNewPuzzle(gameState.difficulty, false).then(() => showGameScreen());
     });
 
     document.getElementById("difficultySelect").addEventListener("change", e => {
-      gameState.difficulty = e.target.value;
+      const selectedDiff = e.target.value;
+      gameState.difficulty = selectedDiff;
       saveGameState();
+      updateStatsUI();
     });
 
     document.getElementById("nextPuzzleBtn").addEventListener("click", () => {
@@ -3974,6 +3794,10 @@
       } else {
         generateNewPuzzle(gameState.difficulty, true);
       }
+    });
+
+    document.getElementById("postSolveNextBtn").addEventListener("click", () => {
+      openLevelCompleteModal();
     });
 
     document.getElementById("bonusModalBtn").addEventListener("click", () => {
@@ -4002,6 +3826,99 @@
     document.getElementById("closeHelpModalBtn").addEventListener("click", closeHelp);
     document.getElementById("gotItBtn").addEventListener("click", closeHelp);
 
+    // Settings Modal Listeners
+    document.getElementById("settingsBtn").addEventListener("click", () => {
+      updateSettingsUI();
+      const modal = document.getElementById("settingsModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+
+    const closeSettings = () => {
+      const modal = document.getElementById("settingsModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+    document.getElementById("closeSettingsModalBtn").addEventListener("click", closeSettings);
+    document.getElementById("doneSettingsBtn").addEventListener("click", closeSettings);
+
+    document.getElementById("meaningToggleBtn").addEventListener("click", () => {
+      appSettings.showWordMeaning = !appSettings.showWordMeaning;
+      saveAppSettings();
+      updateSettingsUI();
+    });
+
+    document.getElementById("checkUpdateBtn").addEventListener("click", () => {
+      checkForAppUpdates(true);
+    });
+
+    // Update Available Modal & Home Banner Listeners
+    document.getElementById("acceptUpdateBtn").addEventListener("click", () => {
+      applyPendingAppUpdate();
+    });
+
+    document.getElementById("denyUpdateBtn").addEventListener("click", () => {
+      updatePromptDismissed = true;
+      closeUpdateAvailableModal();
+      showHomeUpdateBanner(pendingLatestVersion);
+    });
+
+    document.getElementById("homeUpdateAvailableBtn").addEventListener("click", () => {
+      openUpdateAvailableModal(pendingLatestVersion);
+    });
+
+    // 2-Player Multiplayer Lobby Listeners
+    document.getElementById("openMultiplayerBtn").addEventListener("click", () => {
+      openMpLobbyModal();
+    });
+    document.getElementById("closeMpLobbyBtn").addEventListener("click", () => {
+      if (mpSession.active && mpSession.status === "waiting") {
+        leaveMpRoom(true);
+      }
+      closeMpLobbyModal();
+    });
+    document.getElementById("mpCreateRoomBtn").addEventListener("click", createMpLiveRoom);
+    document.getElementById("mpJoinRoomBtn").addEventListener("click", joinMpLiveRoom);
+    document.getElementById("mpCancelWaitBtn").addEventListener("click", () => {
+      leaveMpRoom(true);
+      closeMpLobbyModal();
+    });
+    document.getElementById("mpCopyCodeBtn").addEventListener("click", async () => {
+      if (!mpSession.roomCode) return;
+      try {
+        await navigator.clipboard.writeText(mpSession.roomCode);
+        setMpLobbyStatus(`Copied room code ${mpSession.roomCode}!`, "success");
+      } catch (e) {
+        setMpLobbyStatus(`Share code: ${mpSession.roomCode}`, "info");
+      }
+    });
+    document.getElementById("mpShareLinkBtn").addEventListener("click", async () => {
+      if (!mpSession.roomCode) return;
+      const shareUrl = `${window.location.origin}${window.location.pathname}?room=${mpSession.roomCode}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "Join my WordCross 2P Live Match!",
+            text: `Play WordCross with me! Room Code: ${mpSession.roomCode}`,
+            url: shareUrl
+          });
+          return;
+        } catch (e) {}
+      }
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        setMpLobbyStatus("Invite link copied! Paste it to Player 2.", "success");
+      } catch (e) {
+        setMpLobbyStatus(shareUrl, "info");
+      }
+    });
+    document.getElementById("closeMpRoomClosedBtn").addEventListener("click", () => {
+      const modal = document.getElementById("mpRoomClosedModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    });
+
+    // Install App button & modal listeners
     document.getElementById("installAppBtn").addEventListener("click", async () => {
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
@@ -4029,43 +3946,20 @@
         renderGrid();
         renderWheel();
         updateSelectionVisuals();
-        fitMeaningToTwoLines();
-      }
-    });
-
-    // Heal live 2-Player WebSocket if user switched apps (e.g. to share the room code) and returned
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && mpSession.active && mpSession.transport === "mqtt" && mpSession.mqttClient) {
-        if (mpSession.mqttClient.connected && mpSession.role === "p1") {
-          publishAuthoritativeMpState({ type: "sync", by: "p1", ts: Date.now() });
-        } else if (!mpSession.mqttClient.connected) {
-          try { mpSession.mqttClient.reconnect(); } catch (e) {}
-        }
-        updateMpPresenceUI();
-      }
-    });
-
-    // Notify opponent and discard room if the player closes the browser/app tab during a live match
-    window.addEventListener("pagehide", () => {
-      if (mpSession.active && mpSession.roomCode) {
-        leaveMultiplayerMatch(false, false);
       }
     });
 
     window.addEventListener("DOMContentLoaded", () => {
-      const settingsVer = document.getElementById("settingsVersionBadge");
-      if (settingsVer) settingsVer.textContent = APP_VERSION;
-      const mpVer = document.getElementById("mpVersionText");
-      if (mpVer) mpVer.textContent = `Live Sync ${APP_VERSION} • Room codes start with E, H, or C`;
-
+      loadAppSettings();
+      updateSettingsUI();
       initPWAFeatures();
+
       if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
         const btn = document.getElementById("installAppBtn");
         if (btn) btn.classList.add("hidden");
       }
 
       loadLiveDictCache();
-      loadMeaningsCache();
       updateDictionaryStatusUI();
 
       const restored = loadGameState();
@@ -4080,24 +3974,14 @@
         saveGameState();
       }
 
-      applySettingsUI();
       showHomeScreen();
 
-      // Auto-open 2-Player Join lobby when launched from a shared ?room=XXXXXX link
+      // Auto-open 2-Player Join modal if opened via ?room=XXXXXX invite link
       try {
         const params = new URLSearchParams(window.location.search);
-        const invitedRoom = (params.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-        if (invitedRoom.length >= 4) {
-          const nameInput = document.getElementById("mpPlayerNameInput");
-          const codeInput = document.getElementById("mpJoinCodeInput");
-          if (nameInput) nameInput.value = getSavedMpName();
-          if (codeInput) codeInput.value = invitedRoom;
-          document.getElementById("mpLobbyChoiceView").classList.remove("hidden");
-          document.getElementById("mpWaitingView").classList.add("hidden");
-          showMpLobbyMessage(`Room "${invitedRoom}" ready! Edit your name (or leave blank for Player 2) and tap Join.`, "info");
-          const modal = document.getElementById("multiplayerLobbyModal");
-          modal.classList.remove("hidden");
-          modal.classList.add("flex");
+        const inviteRoom = params.get("room");
+        if (inviteRoom && inviteRoom.trim().length === 6) {
+          openMpLobbyModal(inviteRoom.trim());
         }
       } catch (e) {}
     });
