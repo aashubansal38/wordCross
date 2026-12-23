@@ -561,7 +561,7 @@
       <div class="space-y-3 text-xs sm:text-sm text-stone-700">
         <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200">
           <div class="font-bold text-amber-900 mb-1"><i class="fa-brands fa-android mr-1.5 text-emerald-600"></i>Android (Chrome / Edge)</div>
-          <p>Tap the browser menu <strong>(&vellip;)</strong> in the top-right corner and select <strong>"Install app"</strong>. (If you see a Chrome badge, uninstall the old shortcut and re-install once <code>icon-192.png</code> &amp; <code>icon-512.png</code> are in your repo.)</p>
+          <p>Tap the browser menu <strong>(&vellip;)</strong> in the top-right corner and select <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.</p>
         </div>
         <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200">
           <div class="font-bold text-stone-900 mb-1"><i class="fa-brands fa-apple mr-1.5 text-stone-800"></i>iPhone &amp; iPad (Safari)</div>
@@ -572,11 +572,7 @@
           <p>Click the <strong>Install icon</strong> in the right side of the address bar or open the browser menu and select <strong>"Install WordCross"</strong>.</p>
         </div>
       </div>
-      <button id="downloadIconsBtn" class="btn-tactile mt-4 w-full py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center gap-2">
-        <i class="fa-solid fa-image"></i>
-        <span>Download icon-192.png &amp; icon-512.png for GitHub</span>
-      </button>
-      <button id="doneInstallModalBtn" class="btn-tactile mt-2.5 w-full py-2.5 rounded-xl bg-stone-800 text-white font-bold text-sm">
+      <button id="doneInstallModalBtn" class="btn-tactile mt-5 w-full py-2.5 rounded-xl bg-stone-800 text-white font-bold text-sm">
         Got It
       </button>
     </div>
@@ -623,22 +619,6 @@
         callback(canvas.toDataURL("image/png"));
       };
       img.src = svgDataUrl;
-    }
-
-    function downloadPngIconsForGithub() {
-      [192, 512].forEach((size, idx) => {
-        setTimeout(() => {
-          renderIconToPngDataUrl(size, (dataUrl) => {
-            const a = document.createElement("a");
-            a.href = dataUrl;
-            a.download = `icon-${size}.png`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-          });
-        }, idx * 250);
-      });
-      showFeedback("Downloading icon-192.png & icon-512.png!", "success");
     }
 
     function initPWAFeatures() {
@@ -2046,7 +2026,6 @@
     };
     document.getElementById("closeInstallModalBtn").addEventListener("click", closeInstallModal);
     document.getElementById("doneInstallModalBtn").addEventListener("click", closeInstallModal);
-    document.getElementById("downloadIconsBtn").addEventListener("click", downloadPngIconsForGithub);
 
     window.addEventListener("resize", () => {
       renderGrid();
