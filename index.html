@@ -274,8 +274,24 @@
   <header class="w-full max-w-5xl mx-auto px-3 sm:px-6 pt-2 pb-1 flex items-center justify-between gap-1.5 z-20 shrink-0">
     <!-- Brand & Level Indicator -->
     <div class="flex items-center gap-2 min-w-0">
-      <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-md shrink-0">
-        <i class="fa-solid fa-table-cells text-sm sm:text-lg"></i>
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden shadow-md shrink-0 ring-1 ring-amber-600/20">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="84 84 344 344" class="w-full h-full block" aria-hidden="true">
+          <rect width="512" height="512" fill="#d97706"/>
+          <g>
+            <rect x="217" y="125" width="78" height="78" rx="16" fill="#f8fafc"/>
+            <rect x="125" y="217" width="78" height="78" rx="16" fill="#f8fafc"/>
+            <rect x="309" y="217" width="78" height="78" rx="16" fill="#f8fafc"/>
+            <rect x="217" y="309" width="78" height="78" rx="16" fill="#f8fafc"/>
+            <rect x="217" y="217" width="78" height="78" rx="16" fill="#10b981"/>
+          </g>
+          <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="800" font-size="48" text-anchor="middle" dominant-baseline="central">
+            <text x="256" y="165" fill="#92400e">W</text>
+            <text x="164" y="257" fill="#92400e">T</text>
+            <text x="256" y="257" fill="#ffffff">O</text>
+            <text x="348" y="257" fill="#92400e">P</text>
+            <text x="256" y="349" fill="#92400e">N</text>
+          </g>
+        </svg>
       </div>
       <div class="min-w-0">
         <div class="flex items-center gap-1.5 flex-wrap">
@@ -586,22 +602,29 @@
      */
     let deferredInstallPrompt = null;
 
-    // Minimalist full-bleed geometric crossword icon (PocketLedger / WealthLedger style)
+    // Minimalist full-bleed geometric crossword icon with intersecting words (TOP / WON)
     function getAppIconSvg() {
       return `
         <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
           <rect width="512" height="512" fill="#d97706"/>
           <g>
-            <!-- Top tile -->
-            <rect x="217" y="125" width="78" height="78" rx="16" fill="#f1f5f9"/>
-            <!-- Left tile -->
-            <rect x="125" y="217" width="78" height="78" rx="16" fill="#f1f5f9"/>
-            <!-- Right tile -->
-            <rect x="309" y="217" width="78" height="78" rx="16" fill="#f1f5f9"/>
-            <!-- Bottom tile -->
-            <rect x="217" y="309" width="78" height="78" rx="16" fill="#f1f5f9"/>
-            <!-- Center emerald accent intersection tile -->
+            <!-- Top tile (W) -->
+            <rect x="217" y="125" width="78" height="78" rx="16" fill="#f8fafc"/>
+            <!-- Left tile (T) -->
+            <rect x="125" y="217" width="78" height="78" rx="16" fill="#f8fafc"/>
+            <!-- Right tile (P) -->
+            <rect x="309" y="217" width="78" height="78" rx="16" fill="#f8fafc"/>
+            <!-- Bottom tile (N) -->
+            <rect x="217" y="309" width="78" height="78" rx="16" fill="#f8fafc"/>
+            <!-- Center emerald accent intersection tile (O) -->
             <rect x="217" y="217" width="78" height="78" rx="16" fill="#10b981"/>
+          </g>
+          <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="800" font-size="48" text-anchor="middle" dominant-baseline="central">
+            <text x="256" y="165" fill="#92400e">W</text>
+            <text x="164" y="257" fill="#92400e">T</text>
+            <text x="256" y="257" fill="#ffffff">O</text>
+            <text x="348" y="257" fill="#92400e">P</text>
+            <text x="256" y="349" fill="#92400e">N</text>
           </g>
         </svg>
       `.trim();
@@ -622,14 +645,12 @@
     }
 
     function initPWAFeatures() {
-      // Generate Apple Touch Icon PNG for iOS Home Screen
-      renderIconToPngDataUrl(512, (pngUrl) => {
+      renderIconToPngDataUrl(512, (pngDataUrl) => {
         const appleLink = document.getElementById("appleTouchIconLink");
-        if (appleLink) appleLink.href = pngUrl;
+        if (appleLink) appleLink.href = pngDataUrl;
       });
 
-      // Register real static Service Worker file (required by Chrome for PWA installability)
-      if ("serviceWorker" in navigator) {
+      if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       }
     }
@@ -1246,7 +1267,6 @@
       return false;
     }
 
-    // Synchronous offline puzzle builder so a valid board is always guaranteed
     function buildOfflinePuzzleSync(difficulty) {
       const cfg = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.medium;
       const poolList = ROOT_POOLS[difficulty] || ROOT_POOLS.medium;
@@ -1294,7 +1314,7 @@
       const newGameLabel = document.getElementById("newGameLabel");
       if (newGameBtn) newGameBtn.disabled = true;
       if (newGameIcon) newGameIcon.className = "fa-solid fa-spinner fa-spin";
-      if (newGameLabel) newGameLabel.textContent = "Fetching...";
+      if (newGameLabel) newGameLabel.textContent = "Loading...";
 
       let bestPuzzle = null;
       let chosenRoot = "";
@@ -1350,6 +1370,7 @@
     // ----------------------------------------------------------------------------
     // 6. UI RENDERING (GRID, WHEEL, STATS, MODALS)
     // ----------------------------------------------------------------------------
+    const gridWrapperEl = document.getElementById("gridWrapper");
     const gridEl = document.getElementById("crosswordGrid");
     const wheelEl = document.getElementById("letterWheel");
     const wheelNodesLayer = document.getElementById("wheelNodesLayer");
@@ -1362,20 +1383,19 @@
       const cols = Math.max(gameState.cols, 4);
       const rows = Math.max(gameState.rows, 4);
       const isDesktop = window.innerWidth >= 1024;
-      const gridWrapper = document.getElementById("gridWrapper");
 
-      const availW = gridWrapper && gridWrapper.clientWidth > 0
-        ? gridWrapper.clientWidth - 16
-        : (isDesktop ? Math.min(540, window.innerWidth * 0.52) : window.innerWidth - 28);
+      const availWidth = gridWrapperEl && gridWrapperEl.clientWidth > 60
+        ? gridWrapperEl.clientWidth - 12
+        : (isDesktop ? Math.min(540, window.innerWidth * 0.52) : Math.min(440, window.innerWidth - 28));
 
-      const availH = gridWrapper && gridWrapper.clientHeight > 0
-        ? gridWrapper.clientHeight - 12
+      const availHeight = gridWrapperEl && gridWrapperEl.clientHeight > 60
+        ? gridWrapperEl.clientHeight - 8
         : (isDesktop ? window.innerHeight * 0.62 : window.innerHeight * 0.34);
 
       const gap = 4;
-      const padding = 16;
-      const sizeByWidth = Math.floor((availW - padding - (cols - 1) * gap) / cols);
-      const sizeByHeight = Math.floor((availH - padding - (rows - 1) * gap) / rows);
+      const padding = 20;
+      const sizeByWidth = Math.floor((availWidth - padding - (cols - 1) * gap) / cols);
+      const sizeByHeight = Math.floor((availHeight - padding - (rows - 1) * gap) / rows);
       const rawSize = Math.min(sizeByWidth, sizeByHeight);
       return Math.max(20, Math.min(46, rawSize));
     }
@@ -1439,10 +1459,10 @@
       for (const item of sorted) {
         const pill = document.createElement("span");
         if (item.found) {
-          pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300";
+          pill.className = "px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300";
           pill.textContent = item.word;
         } else {
-          pill.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/75 text-stone-500 border border-stone-200";
+          pill.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/75 text-stone-500 border border-stone-200";
           pill.textContent = `${item.word.length} letters`;
         }
         container.appendChild(pill);
@@ -1460,12 +1480,11 @@
       const count = letters.length;
       if (count === 0) return;
 
-      // Use clientWidth/clientHeight (padding box) so nodes align with #wheelNodesLayer & #wheelSvg
-      const wheelWidth = wheelEl.clientWidth || 240;
-      const wheelHeight = wheelEl.clientHeight || 240;
-      const centerX = wheelWidth / 2;
-      const centerY = wheelHeight / 2;
-      const radius = Math.min(wheelWidth, wheelHeight) * 0.35;
+      const innerWidth = wheelEl.clientWidth || 240;
+      const innerHeight = wheelEl.clientHeight || 240;
+      const centerX = innerWidth / 2;
+      const centerY = innerHeight / 2;
+      const radius = Math.min(innerWidth, innerHeight) * 0.34;
 
       letters.forEach((char, idx) => {
         const angle = (idx / count) * (Math.PI * 2) - Math.PI / 2;
