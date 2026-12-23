@@ -461,10 +461,10 @@
       <!-- RIGHT / BOTTOM: MEANING STRIP + INTERACTIVE LETTER WHEEL -->
       <section id="wheelSection" class="w-full lg:w-[360px] flex flex-col items-center justify-center pb-2 lg:pb-0 shrink-0" aria-label="Letter Wheel Controls">
         
-        <!-- Concise Word Meaning / Synonym Bar (Toggleable in Settings) -->
-        <div id="wordMeaningBar" class="hidden w-full max-w-md mb-1.5 px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200/90 shadow-sm flex items-center gap-2 text-left overflow-hidden">
-          <i class="fa-solid fa-book-open text-amber-600 text-xs shrink-0"></i>
-          <p id="wordMeaningText" class="flex-1 min-w-0 text-xs text-stone-700 leading-snug whitespace-nowrap overflow-hidden">
+        <!-- Concise Word Meaning / Synonym Bar (Toggleable in Settings, up to 2 lines) -->
+        <div id="wordMeaningBar" class="hidden w-full max-w-md mb-1.5 px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200/90 shadow-sm flex items-start gap-2 text-left overflow-hidden">
+          <i class="fa-solid fa-book-open text-amber-600 text-xs shrink-0 mt-0.5"></i>
+          <p id="wordMeaningText" class="flex-1 min-w-0 text-xs text-stone-700 leading-snug break-words">
             Form a word to see its meaning or synonym.
           </p>
         </div>
@@ -937,28 +937,82 @@
     );
 
     const EXTRA_OFFLINE_WORDS = [
-      "TRACE", "CRATE", "REACT", "CATER", "CARET", "RECTA", "STARE", "TEARS", "RATES", "ASTER",
-      "SPARE", "PEARS", "PARSE", "REAPS", "STRAP", "PARTS", "TRAPS", "TARPS", "TALES", "STEAL",
-      "STALE", "LEAST", "SLATE", "NOTES", "STONE", "TONES", "ONSET", "SETON", "HEART", "EARTH",
-      "HATER", "RATHE", "STEAM", "TEAMS", "MEATS", "MATES", "TAMES", "TRAIN", "RIANT", "PAINT",
-      "PATIN", "PLAIN", "LAPIN", "PLANT", "SPEAR", "CRANE", "NACRE", "CANER", "DREAM", "ARMED",
-      "DERMA", "SPARK", "PARKS", "CROWN", "GROWN", "WRONG", "THORN", "NORTH", "SHORT", "SPORT",
-      "PORTS", "STROP", "STORE", "ROTES", "SORT", "ROTS", "ARTS", "RATS", "TARS", "STAR", "CART",
-      "ACTS", "CAST", "CATS", "SCAT", "CARE", "RACE", "ACRE", "EARN", "NEAR", "REAR", "RARE",
-      "AREA", "TEAR", "RATE", "TARE", "SEAT", "EATS", "EAST", "SATE", "TEAS", "LATE", "TALE",
-      "TEAL", "SALE", "SEAL", "ALES", "LEAS", "PART", "TRAP", "TARP", "RAPT", "PAST", "PATS",
-      "TAPS", "SPAT", "STEP", "PEST", "PETS", "PEAR", "REAP", "PARE", "APER", "PALE", "LEAP",
+      "TRACE", "CRATE", "REACT", "CATER", "CARET", "RECTA", "STARE", "ASTER",
+      "SPARE", "PARSE", "STRAP", "STEAL",
+      "STALE", "LEAST", "SLATE", "STONE", "ONSET", "HEART", "EARTH",
+      "HATER", "STEAM", "TRAIN", "PAINT",
+      "PLAIN", "PLANT", "SPEAR", "CRANE", "DREAM", "ARMED",
+      "SPARK", "CROWN", "GROWN", "WRONG", "THORN", "NORTH", "SHORT", "SPORT",
+      "STROP", "STORE", "SORT", "STAR", "CART",
+      "CAST", "SCAT", "CARE", "RACE", "ACRE", "EARN", "NEAR", "REAR", "RARE",
+      "AREA", "TEAR", "RATE", "TARE", "SEAT", "EAST", "SATE", "LATE", "TALE",
+      "TEAL", "SALE", "SEAL", "PART", "TRAP", "TARP", "RAPT", "PAST",
+      "SPAT", "STEP", "PEST", "PEAR", "REAP", "PARE", "PALE", "LEAP",
       "PEAL", "PLEA", "PLAN", "PANT", "TAPE", "PEAT", "PATE", "NEAT", "ANTE", "TAME", "TEAM",
       "MEAT", "MATE", "STEM", "TIME", "ITEM", "MITE", "EMIT", "TIER", "TIRE", "RITE", "SITE",
-      "TIES", "RISE", "SIRE", "IRES", "REST", "RETS", "SENT", "NEST", "TENS", "NETS", "NOTE",
-      "TONE", "ONES", "NOSE", "EONS", "BARE", "BEAR", "BEAT", "BETA", "BATE", "BOAT", "COAT",
-      "TACO", "COST", "COTS", "SCOT", "TORN", "RENT", "TERN", "FERN",
+      "RISE", "SIRE", "REST", "SENT", "NEST", "NOTE",
+      "TONE", "NOSE", "BARE", "BEAR", "BEAT", "BETA", "BATE", "BOAT", "COAT",
+      "TACO", "COST", "SCOT", "TORN", "RENT", "TERN", "FERN",
       "TURN", "RUNT", "BURN", "CURB", "CRIB", "BRIM", "TRIM", "GRIM", "GRIN", "RING", "SING",
-      "SIGN", "GINS", "SONG", "SNOG", "LONG", "ALONG", "ANGLE", "ANGEL", "GLEAN", "GENAL"
+      "SIGN", "SONG", "LONG", "ALONG", "ANGLE", "ANGEL", "GLEAN"
     ];
     EXTRA_OFFLINE_WORDS.forEach(w => {
       if (/^[A-Z]{3,8}$/.test(w)) OFFLINE_DICTIONARY_SET.add(w);
     });
+
+    // Words ending in 'S' that are genuine singular/non-plural words
+    const NON_PLURAL_S_WORDS = new Set([
+      "GAS", "BUS", "YES", "HIS", "HAS", "WAS", "ITS", "PLUS", "THUS", "THIS", "BIAS",
+      "LENS", "NEWS", "AXIS", "ALMS", "ODDS", "CHAOS", "FOCUS", "BONUS", "VIRUS", "MINUS",
+      "SINUS", "LOTUS", "GENUS", "BASIS", "OASIS", "ATLAS", "STATUS", "CAMPUS", "CHORUS",
+      "CIRCUS", "CITRUS", "CRISIS", "ETHICS", "SERIES", "TENNIS", "VERSUS", "ALWAYS",
+      "ACROSS", "ACCESS", "ASSESS", "BYPASS", "EXCESS", "UNLESS", "STRESS", "SPECIES",
+      "WITNESS", "FITNESS", "ILLNESS", "MADNESS", "SADNESS", "GOODNESS", "DARKNESS",
+      "KINDNESS", "WEAKNESS", "BUSINESS", "PROGRESS", "PRINCESS", "MATTRESS", "CONGRESS",
+      "FORTRESS", "DISTRESS", "MISTRESS", "COUNTESS", "HOSTESS", "ACTRESS", "WAITRESS",
+      "GODDESS", "EXPRESS", "ADDRESS", "IMPRESS", "OPPRESS", "DEPRESS", "SUPPRESS",
+      "COMPRESS", "SUCCESS", "PROCESS", "POSSESS", "CONFESS", "PROFESS", "DISCUSS",
+      "DISMISS", "HARNESS", "CARCASS", "COMPASS", "AMASS", "ABYSS", "AMISS", "BLISS",
+      "CHESS", "CLASS", "CRASS", "CRESS", "CROSS", "DRESS", "DROSS", "FLOSS", "GLASS",
+      "GLOSS", "GRASS", "GROSS", "GUESS", "PRESS", "SWISS", "TRUSS", "BLESS", "BRASS",
+      "LESS", "MASS", "PASS", "LOSS", "BOSS", "TOSS", "MOSS", "MESS", "HISS", "KISS",
+      "MISS", "BASS", "LASS", "PASS", "FUSS", "MUSS", "PUSS", "TOSS", "AS", "IS", "US",
+      "DOES", "GOES", "OURS", "YOURS", "THEIRS", "HERS", "SERIOUS", "OBVIOUS", "FAMOUS",
+      "VARIOUS", "CURIOUS", "FURIOUS", "NERVOUS", "PRECIOUS", "PREVIOUS", "ANXIOUS",
+      "CANVAS", "CACTUS", "RADIUS", "GENIUS", "VENUS", "MARS"
+    ]);
+
+    function isLikelyPluralWord(word, dictSet = OFFLINE_DICTIONARY_SET) {
+      const upper = (word || "").trim().toUpperCase();
+      if (upper.length < 4 || !upper.endsWith("S")) return false;
+      if (NON_PLURAL_S_WORDS.has(upper)) return false;
+      if (upper.endsWith("SS") || upper.endsWith("US") || upper.endsWith("IS") || upper.endsWith("OUS")) return false;
+
+      // Check standard -IES -> -Y plural (e.g., FLIES -> FLY, TRIES -> TRY)
+      if (upper.endsWith("IES") && upper.length >= 5) {
+        const yRoot = upper.slice(0, -3) + "Y";
+        if (dictSet.has(yRoot)) return true;
+      }
+
+      // Check -ES plural (e.g., BOXES -> BOX, WATCHES -> WATCH)
+      if (upper.endsWith("ES") && upper.length >= 4) {
+        const esRoot = upper.slice(0, -2);
+        if (esRoot.length >= 3 && dictSet.has(esRoot)) return true;
+      }
+
+      // Check -S plural / 3rd-person singular (e.g., CATS -> CAT, PARES -> PARE, RATES -> RATE)
+      const sRoot = upper.slice(0, -1);
+      if (sRoot.length >= 3 && dictSet.has(sRoot)) return true;
+
+      return false;
+    }
+
+    // Purge plurals from the offline dictionary set so puzzles & bonus checks avoid them
+    for (const w of Array.from(OFFLINE_DICTIONARY_SET)) {
+      if (isLikelyPluralWord(w, OFFLINE_DICTIONARY_SET)) {
+        OFFLINE_DICTIONARY_SET.delete(w);
+      }
+    }
 
     const ROOT_POOLS = {
       easy: [
@@ -975,7 +1029,7 @@
       hard: [
         "CHAPTER", "PAINTER", "TEACHER", "CREATOR", "SECTION", "ARTICLE",
         "CHARTER", "GRANITE", "STRANGE", "CAPTAIN", "MONSTER", "CRYSTAL",
-        "TRIANGLE", "CREATION", "REACTION", "PAINTERS", "TEACHERS",
+        "TRIANGLE", "CREATION", "REACTION", "PAINTING", "TEACHING",
         "RELATION", "STRAIGHT", "TREASURE", "MOUNTAIN", "DISCOVER"
       ]
     };
@@ -989,8 +1043,8 @@
     // ----------------------------------------------------------------------------
     // 2. HYBRID LIVE DICTIONARY CACHE & ONLINE VALIDATOR
     // ----------------------------------------------------------------------------
-    const LIVE_CACHE_STORAGE_KEY = "wordcross_live_dict_cache_v4";
-    const MEANINGS_CACHE_STORAGE_KEY = "wordcross_meanings_cache_v2";
+    const LIVE_CACHE_STORAGE_KEY = "wordcross_live_dict_cache_v5";
+    const MEANINGS_CACHE_STORAGE_KEY = "wordcross_meanings_cache_v3";
     let liveDictCache = {};
     let wordMeaningsCache = {};
 
@@ -1075,7 +1129,7 @@
       } catch (e) {}
     }
 
-    // Extracts a complete, clean core meaning so it fits on a single line without ellipsis
+    // Extracts a complete, clean core meaning that fits comfortably within 2 lines
     function formatShortMeaning(rawText) {
       if (!rawText) return "";
       let clean = rawText
@@ -1087,54 +1141,54 @@
 
       if (clean.includes(";")) {
         const firstPart = clean.split(";")[0].trim();
-        if (firstPart.length >= 10) clean = firstPart;
+        if (firstPart.length >= 14) clean = firstPart;
       }
 
-      if (clean.length > 46) {
+      if (clean.length > 96) {
         const trimmedClause = clean
           .replace(/,\s*(usually|especially|typically|often|particularly|commonly|generally|used|having|consisting|made|such as|as in|for example|e\.g\.|which|that|or as)\b.*$/i, "")
           .trim();
-        if (trimmedClause.length >= 12) clean = trimmedClause;
+        if (trimmedClause.length >= 18) clean = trimmedClause;
       }
 
-      if (clean.length > 52) {
+      if (clean.length > 105) {
         const commaIdx = clean.indexOf(",");
-        if (commaIdx >= 16 && commaIdx <= 52) {
+        if (commaIdx >= 24 && commaIdx <= 100) {
           clean = clean.slice(0, commaIdx).trim();
-        }
-      }
-
-      if (clean.length > 56) {
-        const orIdx = clean.indexOf(" or ");
-        if (orIdx >= 16 && orIdx <= 52) {
-          clean = clean.slice(0, orIdx).trim();
         }
       }
 
       return clean.replace(/[,;:\-]+$/, "").trim();
     }
 
+    function isPluralDefinition(defText) {
+      if (!defText) return false;
+      const lower = defText.replace(/^[a-z]+\t/i, "").toLowerCase().trim();
+      return /^(plural of|plural form of|third[- ]person singular|simple present third[- ]person singular|inflection of)\b/.test(lower);
+    }
+
     function pickBestConciseMeaning(rawDefs) {
       const formatted = rawDefs
-        .filter(d => d && !isProperNounDefinition(d))
+        .filter(d => d && !isProperNounDefinition(d) && !isPluralDefinition(d))
         .map(d => formatShortMeaning(d))
         .filter(d => d.length >= 4);
 
       if (formatted.length === 0) return "";
-      // Prefer a complete, natural definition that fits comfortably in one line
-      const ideal = formatted.find(d => d.length >= 10 && d.length <= 44);
+      // Prefer a complete, natural definition that reads cleanly across 1–2 lines
+      const ideal = formatted.find(d => d.length >= 12 && d.length <= 88);
       if (ideal) return ideal;
       formatted.sort((a, b) => a.length - b.length);
       return formatted[0];
     }
 
-    // Dynamically scales font size slightly if needed so the full meaning stays on 1 line
-    function fitMeaningToOneLine() {
+    // Ensures the meaning text stays within 2 lines without overflowing or cutting off
+    function fitMeaningToTwoLines() {
       const textEl = document.getElementById("wordMeaningText");
       if (!textEl) return;
-      let fontSize = window.innerWidth >= 640 ? 12 : 11.5;
+      let fontSize = window.innerWidth >= 640 ? 12.5 : 12;
       textEl.style.fontSize = `${fontSize}px`;
-      while (textEl.scrollWidth > textEl.clientWidth && fontSize > 8.5) {
+      const maxTwoLineHeight = () => Math.ceil(fontSize * 1.38 * 2) + 3;
+      while (textEl.scrollHeight > maxTwoLineHeight() && fontSize > 9.5) {
         fontSize -= 0.5;
         textEl.style.fontSize = `${fontSize}px`;
       }
@@ -1246,7 +1300,7 @@
       } else {
         textEl.innerHTML = `<strong class="text-amber-900">${upper}</strong> — <span class="text-stone-400">valid English word</span>`;
       }
-      requestAnimationFrame(fitMeaningToOneLine);
+      requestAnimationFrame(fitMeaningToTwoLines);
     }
 
     function resetMeaningBar() {
@@ -1257,7 +1311,7 @@
       if (gameState.settings && gameState.settings.showMeanings) {
         bar.classList.remove("hidden");
         textEl.innerHTML = `<span class="text-stone-400">Form a word to see its meaning or synonym.</span>`;
-        requestAnimationFrame(fitMeaningToOneLine);
+        requestAnimationFrame(fitMeaningToTwoLines);
       } else {
         bar.classList.add("hidden");
       }
@@ -1385,6 +1439,9 @@
       const clean = (word || "").trim().toUpperCase();
       if (!/^[A-Z]{3,8}$/.test(clean)) return false;
 
+      // Reject plurals immediately
+      if (isLikelyPluralWord(clean, OFFLINE_DICTIONARY_SET)) return false;
+
       if (OFFLINE_DICTIONARY_SET.has(clean)) return true;
 
       if (Object.prototype.hasOwnProperty.call(liveDictCache, clean)) {
@@ -1462,7 +1519,7 @@
         const cleanRoots = rootData
           .filter(item => !(Array.isArray(item.tags) && item.tags.includes("prop")))
           .map(item => (item.word || "").toUpperCase())
-          .filter(w => new RegExp(`^[A-Z]{${targetLen}}$`).test(w));
+          .filter(w => new RegExp(`^[A-Z]{${targetLen}}$`).test(w) && !isLikelyPluralWord(w, OFFLINE_DICTIONARY_SET));
 
         if (cleanRoots.length === 0) return null;
 
@@ -1478,9 +1535,9 @@
             if (Array.isArray(anaData)) {
               anaData.forEach(item => {
                 if (Array.isArray(item.tags) && item.tags.includes("prop")) return;
-                if (!Array.isArray(item.defs) || !item.defs.some(d => !isProperNounDefinition(d))) return;
+                if (!Array.isArray(item.defs) || !item.defs.some(d => !isProperNounDefinition(d) && !isPluralDefinition(d))) return;
                 const w = (item.word || "").toUpperCase();
-                if (/^[A-Z]{3,8}$/.test(w) && canFormFromPool(w, poolCounts)) {
+                if (/^[A-Z]{3,8}$/.test(w) && !isLikelyPluralWord(w, OFFLINE_DICTIONARY_SET) && canFormFromPool(w, poolCounts)) {
                   subwordSet.add(w);
                   liveDictCache[w] = true;
                 }
@@ -1804,6 +1861,7 @@
       gameState.revealedCells = {};
       gameState.bonusWords = [];
       gameState.usedRoots.push(chosenRoot);
+      isLevelCompleting = false;
 
       saveGameState();
       resetMeaningBar();
@@ -1814,6 +1872,7 @@
     // 5B. TWO-SCREEN NAVIGATION (HOME SCREEN <-> GAME SCREEN)
     // ----------------------------------------------------------------------------
     let activeScreen = "home";
+    let isLevelCompleting = false;
 
     function showHomeScreen() {
       activeScreen = "home";
@@ -1835,7 +1894,7 @@
       // Recompute responsive grid & wheel coordinates once visible
       requestAnimationFrame(() => {
         renderAll();
-        fitMeaningToOneLine();
+        fitMeaningToTwoLines();
       });
     }
 
@@ -2252,7 +2311,7 @@
     }
 
     async function submitWordAttempt(word) {
-      if (isValidatingWord) return;
+      if (isValidatingWord || isLevelCompleting) return;
       const clean = (word || "").trim().toUpperCase();
       if (clean.length < 3) {
         showFeedback("Words must be at least 3 letters!", "warning");
@@ -2313,6 +2372,11 @@
 
       isValidatingWord = true;
       try {
+        if (isLikelyPluralWord(clean, OFFLINE_DICTIONARY_SET)) {
+          showFeedback("Plurals are not accepted!", "warning");
+          triggerShakeBanner();
+          return;
+        }
         const valid = await isValidWord(clean);
         if (valid) {
           gameState.bonusWords.push(clean);
@@ -2340,6 +2404,7 @@
     }
 
     function useHint() {
+      if (isLevelCompleting) return;
       if (gameState.hints <= 0) {
         showFeedback("No hints left! Solve a puzzle or find 10 bonus words.", "warning");
         return;
@@ -2390,6 +2455,7 @@
             gameState.revealedCells[k] = "word";
             animatedSet.add(k);
           }
+          showWordMeaning(item.word);
         }
       }
 
@@ -2401,9 +2467,11 @@
     }
 
     function checkLevelCompletion() {
+      if (isLevelCompleting) return;
       const allSolved = gameState.targetWords.length > 0 && gameState.targetWords.every(w => w.found);
       if (!allSolved) return;
 
+      isLevelCompleting = true;
       gameState.hints += 1;
       gameState.score += 50;
       saveGameState();
@@ -2411,6 +2479,7 @@
 
       launchConfetti();
 
+      // Wait 3 seconds after the last word is completed so the user can read its meaning
       setTimeout(() => {
         document.getElementById("completeSubtitle").textContent =
           `You completed Level ${gameState.level} (${DIFFICULTY_CONFIG[gameState.difficulty].label})!`;
@@ -2421,7 +2490,7 @@
         const modal = document.getElementById("levelCompleteModal");
         modal.classList.remove("hidden");
         modal.classList.add("flex");
-      }, 650);
+      }, 3000);
     }
 
     function launchConfetti() {
@@ -2472,7 +2541,7 @@
         requestAnimationFrame(() => {
           renderGrid();
           renderWheel();
-          fitMeaningToOneLine();
+          fitMeaningToTwoLines();
         });
       }
     });
@@ -2581,7 +2650,7 @@
         renderGrid();
         renderWheel();
         updateSelectionVisuals();
-        fitMeaningToOneLine();
+        fitMeaningToTwoLines();
       }
     });
 
