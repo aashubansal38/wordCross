@@ -168,8 +168,8 @@
     /* Letter Wheel Styling */
     .wheel-container {
       position: relative;
-      width: clamp(190px, 28dvh, 250px);
-      height: clamp(190px, 28dvh, 250px);
+      width: clamp(184px, 26.5dvh, 244px);
+      height: clamp(184px, 26.5dvh, 244px);
       border-radius: 50%;
       background: var(--wheel-bg);
       border: 4px solid var(--wheel-ring);
@@ -180,8 +180,8 @@
 
     @media (min-width: 1024px) {
       .wheel-container {
-        width: 268px;
-        height: 268px;
+        width: 264px;
+        height: 264px;
       }
     }
 
@@ -266,174 +266,307 @@
       background: rgba(180, 160, 138, 0.5);
       border-radius: 999px;
     }
+
+    /* Settings Toggle Switch */
+    .toggle-track {
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      background: #d6ccc2;
+      position: relative;
+      transition: background-color 0.2s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toggle-track.active {
+      background: #10b981;
+    }
+    .toggle-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .toggle-track.active .toggle-thumb {
+      transform: translateX(20px);
+    }
   </style>
 </head>
 
 <body class="bg-pattern">
-  <!-- TOP NAVIGATION BAR -->
-  <header class="w-full max-w-5xl mx-auto px-3 sm:px-6 pt-2 pb-1 flex items-center justify-between gap-1.5 z-20 shrink-0">
-    <!-- Brand & Level Indicator -->
-    <div class="flex items-center gap-2 min-w-0">
-      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden shadow-md shrink-0 ring-1 ring-amber-600/20">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="84 84 344 344" class="w-full h-full block" aria-hidden="true">
-          <rect width="512" height="512" fill="#d97706"/>
-          <g>
-            <rect x="217" y="125" width="78" height="78" rx="16" fill="#f8fafc"/>
-            <rect x="125" y="217" width="78" height="78" rx="16" fill="#f8fafc"/>
-            <rect x="309" y="217" width="78" height="78" rx="16" fill="#f8fafc"/>
-            <rect x="217" y="309" width="78" height="78" rx="16" fill="#f8fafc"/>
-            <rect x="217" y="217" width="78" height="78" rx="16" fill="#10b981"/>
-          </g>
-          <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="800" font-size="48" text-anchor="middle" dominant-baseline="central">
-            <text x="256" y="165" fill="#92400e">W</text>
-            <text x="164" y="257" fill="#92400e">T</text>
-            <text x="256" y="257" fill="#ffffff">O</text>
-            <text x="348" y="257" fill="#92400e">P</text>
-            <text x="256" y="349" fill="#92400e">N</text>
-          </g>
-        </svg>
+  <!-- ========================================================================
+       SCREEN 1: HOME SCREEN (BRAND, STATS, DIFFICULTY, SETTINGS, RESUME/NEW)
+       ======================================================================== -->
+  <div id="homeScreen" class="flex-1 min-h-0 w-full max-w-lg mx-auto px-4 py-3 sm:py-5 flex flex-col justify-between overflow-hidden">
+    <!-- Home Top Bar -->
+    <header class="w-full flex items-center justify-between gap-2 shrink-0">
+      <span id="dictStatusBadge" class="px-2.5 py-1 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1.5" title="Dictionary connection mode">
+        <span id="dictStatusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span id="dictStatusText">Online Dictionary</span>
+      </span>
+
+      <div class="flex items-center gap-1.5">
+        <!-- Install App Button (PWA) -->
+        <button id="installAppBtn" title="Install WordCross on your device" aria-label="Install App"
+          class="btn-tactile flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs shadow-sm">
+          <i class="fa-solid fa-download text-amber-400"></i>
+          <span>Install</span>
+        </button>
+
+        <!-- Settings Button -->
+        <button id="settingsBtn" aria-label="Settings" title="Settings"
+          class="btn-tactile w-9 h-9 rounded-xl bg-white/90 border-2 border-stone-200 text-stone-600 hover:text-orange-600 flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-gear text-base"></i>
+        </button>
+
+        <!-- How to Play Button -->
+        <button id="helpBtn" aria-label="How to Play" title="How to Play"
+          class="btn-tactile w-9 h-9 rounded-xl bg-white/90 border-2 border-stone-200 text-stone-600 hover:text-orange-600 flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-circle-question text-base"></i>
+        </button>
       </div>
-      <div class="min-w-0">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <h1 class="font-game text-lg sm:text-2xl font-bold tracking-tight text-stone-800 leading-none">WordCross</h1>
-          <span id="levelBadge" class="px-2 py-0.5 text-[11px] sm:text-xs font-extrabold rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-            Level 1
-          </span>
-          <span id="dictStatusBadge" class="px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1" title="Dictionary connection mode">
-            <span id="dictStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span id="dictStatusText" class="hidden xs:inline sm:inline">Online</span>
-          </span>
+    </header>
+
+    <!-- Center Hero + Stats + Controls -->
+    <div class="flex-1 min-h-0 flex flex-col items-center justify-center gap-3.5 sm:gap-5 py-2">
+      <!-- Brand Hero -->
+      <div class="flex flex-col items-center text-center">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden shadow-lg ring-2 ring-amber-600/20 mb-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="84 84 344 344" class="w-full h-full block" aria-hidden="true">
+            <rect width="512" height="512" fill="#d97706"/>
+            <g>
+              <rect x="217" y="125" width="78" height="78" rx="16" fill="#f8fafc"/>
+              <rect x="125" y="217" width="78" height="78" rx="16" fill="#f8fafc"/>
+              <rect x="309" y="217" width="78" height="78" rx="16" fill="#f8fafc"/>
+              <rect x="217" y="309" width="78" height="78" rx="16" fill="#f8fafc"/>
+              <rect x="217" y="217" width="78" height="78" rx="16" fill="#10b981"/>
+            </g>
+            <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="800" font-size="48" text-anchor="middle" dominant-baseline="central">
+              <text x="256" y="165" fill="#92400e">W</text>
+              <text x="164" y="257" fill="#92400e">T</text>
+              <text x="256" y="257" fill="#ffffff">O</text>
+              <text x="348" y="257" fill="#92400e">P</text>
+              <text x="256" y="349" fill="#92400e">N</text>
+            </g>
+          </svg>
         </div>
-        <p class="hidden sm:block text-xs text-stone-500 font-medium mt-0.5">Connect letters • Solve the grid</p>
+        <h1 class="font-game text-3xl sm:text-4xl font-bold tracking-tight text-stone-800 leading-none">WordCross</h1>
+        <p class="text-xs sm:text-sm text-stone-500 font-medium mt-1">Connect letters • Solve the grid • Learn words</p>
       </div>
-    </div>
 
-    <!-- Right Controls: Difficulty Selector, New Game, Install, Help -->
-    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+      <!-- Player Stats Card -->
+      <div class="w-full bg-white/85 backdrop-blur-md rounded-3xl p-3.5 sm:p-4 border-2 border-amber-200/70 shadow-md">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="bg-amber-50/80 rounded-2xl p-2.5 border border-amber-200/70">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Level</div>
+            <div id="homeLevelDisplay" class="font-game text-xl font-bold text-stone-800 mt-0.5">1</div>
+          </div>
+          <div class="bg-orange-50/80 rounded-2xl p-2.5 border border-orange-200/70">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-orange-700">Score</div>
+            <div id="scoreDisplay" class="font-game text-xl font-bold text-stone-800 mt-0.5">0</div>
+          </div>
+          <div class="bg-emerald-50/80 rounded-2xl p-2.5 border border-emerald-200/70">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Hints</div>
+            <div id="homeHintsDisplay" class="font-game text-xl font-bold text-emerald-700 mt-0.5">3</div>
+          </div>
+          <div class="bg-stone-50 rounded-2xl p-2.5 border border-stone-200/80">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-stone-500">Current Grid</div>
+            <div id="homeProgressDisplay" class="font-game text-xl font-bold text-stone-800 mt-0.5">0 / 0</div>
+          </div>
+        </div>
+      </div>
+
       <!-- Difficulty Selector -->
-      <div class="relative">
-        <select id="difficultySelect" aria-label="Select Difficulty"
-          class="appearance-none bg-white/90 border-2 border-stone-200 hover:border-orange-300 text-stone-700 font-bold text-[11px] sm:text-sm rounded-xl pl-2.5 pr-6 sm:pl-3 sm:pr-8 py-1.5 sm:py-2 shadow-sm focus:outline-none focus:border-orange-500 cursor-pointer transition">
-          <option value="easy">Easy (3–4)</option>
-          <option value="medium" selected>Med (5–6)</option>
-          <option value="hard">Hard (7–8)</option>
-        </select>
-        <i class="fa-solid fa-chevron-down text-[10px] text-stone-400 absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+      <div class="w-full bg-white/80 backdrop-blur-md rounded-2xl p-3 border border-stone-200/90 shadow-sm flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-stone-700 font-bold text-xs sm:text-sm">
+          <i class="fa-solid fa-sliders text-orange-500"></i>
+          <span>Complexity</span>
+        </div>
+        <div class="relative flex-1 max-w-[195px]">
+          <select id="difficultySelect" aria-label="Select Difficulty"
+            class="w-full appearance-none bg-stone-50 border-2 border-stone-200 hover:border-orange-300 text-stone-700 font-bold text-xs sm:text-sm rounded-xl pl-3 pr-8 py-2 focus:outline-none focus:border-orange-500 cursor-pointer transition">
+            <option value="easy">Easy (3–4 Letters)</option>
+            <option value="medium" selected>Medium (5–6 Letters)</option>
+            <option value="hard">Hard (7–8 Letters)</option>
+          </select>
+          <i class="fa-solid fa-chevron-down text-xs text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
       </div>
 
-      <!-- New Game Button -->
-      <button id="newGameBtn" class="btn-tactile flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold text-[11px] sm:text-sm shadow-md">
-        <i id="newGameIcon" class="fa-solid fa-wand-magic-sparkles"></i>
-        <span id="newGameLabel">New</span>
-      </button>
+      <!-- Primary Action Buttons: Resume & New Game -->
+      <div class="w-full flex flex-col gap-2.5">
+        <button id="resumeGameBtn" class="btn-tactile w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-game text-lg sm:text-xl font-bold shadow-lg flex items-center justify-center gap-2.5">
+          <i class="fa-solid fa-play"></i>
+          <span>Resume Game</span>
+          <span id="resumeBadge" class="text-xs font-sans font-bold bg-white/20 px-2 py-0.5 rounded-full">Level 1</span>
+        </button>
 
-      <!-- Install App Button (PWA) -->
-      <button id="installAppBtn" title="Install WordCross on your device" aria-label="Install App"
-        class="btn-tactile flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs sm:text-sm shadow-md">
-        <i class="fa-solid fa-download text-amber-400"></i>
-        <span class="hidden sm:inline">Install App</span>
-      </button>
-
-      <!-- How to Play Button -->
-      <button id="helpBtn" aria-label="How to Play" class="btn-tactile w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white/90 border-2 border-stone-200 text-stone-600 hover:text-orange-600 flex items-center justify-center shadow-sm">
-        <i class="fa-solid fa-circle-question text-sm sm:text-lg"></i>
-      </button>
-    </div>
-  </header>
-
-  <!-- STATS & PROGRESS SUB-BAR -->
-  <div class="w-full max-w-5xl mx-auto px-3 sm:px-6 py-1 flex items-center justify-between gap-2 text-[11px] sm:text-sm shrink-0">
-    <div class="flex items-center gap-2.5 sm:gap-5 bg-white/75 backdrop-blur-sm px-3 py-1 rounded-full border border-stone-200/80 shadow-sm">
-      <div class="flex items-center gap-1 font-bold text-stone-700">
-        <i class="fa-solid fa-trophy text-amber-500"></i>
-        <span>Score: <strong id="scoreDisplay" class="text-stone-900">0</strong></span>
-      </div>
-      <div class="w-px h-3 bg-stone-300"></div>
-      <div class="flex items-center gap-1 font-bold text-stone-700">
-        <i class="fa-solid fa-check-double text-emerald-500"></i>
-        <span>Words: <strong id="progressDisplay" class="text-stone-900">0 / 0</strong></span>
+        <button id="newGameBtn" class="btn-tactile w-full py-3 px-5 rounded-2xl bg-white/95 border-2 border-orange-300 text-orange-700 hover:bg-orange-50 font-game text-base sm:text-lg font-bold shadow-sm flex items-center justify-center gap-2">
+          <i id="newGameIcon" class="fa-solid fa-wand-magic-sparkles"></i>
+          <span id="newGameLabel">New Game</span>
+        </button>
       </div>
     </div>
 
-    <!-- Bonus Words Pill Button -->
-    <button id="bonusModalBtn" class="btn-tactile flex items-center gap-1.5 bg-white/85 hover:bg-white px-3 py-1 rounded-full border border-amber-200 shadow-sm font-bold text-amber-800">
-      <i class="fa-solid fa-star text-amber-500"></i>
-      <span>Bonus: <strong id="bonusCountDisplay">0</strong></span>
-      <span class="hidden sm:inline text-[11px] text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded-full" id="bonusNextHintBadge">3 = +1 Hint</span>
-    </button>
+    <!-- Subtle Home Footer -->
+    <footer class="text-center text-[11px] text-stone-400 font-medium shrink-0">
+      Progress &amp; settings are saved automatically on this device
+    </footer>
   </div>
 
-  <!-- MAIN GAME AREA (FITS 100% WITHIN REMAINING VIEWPORT HEIGHT) -->
-  <main class="flex-1 min-h-0 w-full max-w-5xl mx-auto px-3 sm:px-6 py-1 flex flex-col lg:flex-row items-center justify-between lg:justify-center gap-1.5 lg:gap-10 overflow-hidden">
-    
-    <!-- LEFT / TOP: CROSSWORD BOARD CONTAINER -->
-    <section id="boardSection" class="w-full flex-1 min-h-0 flex flex-col items-center justify-center overflow-hidden" aria-label="Crossword Grid">
-      <div id="gridWrapper" class="flex items-center justify-center w-full flex-1 min-h-0 overflow-hidden">
-        <div id="crosswordGrid" class="crossword-board"></div>
+  <!-- ========================================================================
+       SCREEN 2: DISTRACTION-FREE GAME SCREEN (BACK BUTTON, BOARD, MEANING, WHEEL)
+       ======================================================================== -->
+  <div id="gameScreen" class="hidden flex-1 min-h-0 w-full max-w-5xl mx-auto px-3 sm:px-6 pt-2 pb-1 flex-col overflow-hidden">
+    <!-- Minimal Game Top Bar -->
+    <div class="w-full flex items-center justify-between gap-2 pb-1 shrink-0 z-20">
+      <!-- Back to Home Button -->
+      <button id="backHomeBtn" aria-label="Back to Home"
+        class="btn-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 border-2 border-stone-200 text-stone-700 hover:text-orange-600 font-bold text-xs sm:text-sm shadow-sm">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>Home</span>
+      </button>
+
+      <!-- Compact Progress & Bonus Indicator -->
+      <div class="flex items-center gap-2">
+        <span id="levelBadge" class="px-2.5 py-1 text-[11px] sm:text-xs font-extrabold rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+          Level 1
+        </span>
+        <div class="flex items-center gap-1 bg-white/80 px-2.5 py-1 rounded-full border border-stone-200/80 text-[11px] sm:text-xs font-bold text-stone-700 shadow-sm">
+          <i class="fa-solid fa-check-double text-emerald-500"></i>
+          <strong id="progressDisplay" class="text-stone-900">0 / 0</strong>
+        </div>
+        <button id="bonusModalBtn" class="btn-tactile flex items-center gap-1 bg-white/85 hover:bg-white px-2.5 py-1 rounded-full border border-amber-200 shadow-sm font-bold text-[11px] sm:text-xs text-amber-800">
+          <i class="fa-solid fa-star text-amber-500"></i>
+          <strong id="bonusCountDisplay">0</strong>
+        </button>
       </div>
+    </div>
 
-      <!-- Compact Word Checklist Pill Strip -->
-      <div id="wordLengthHints" class="mt-1 flex flex-wrap items-center justify-center gap-1 max-w-lg px-1 max-h-[42px] overflow-hidden shrink-0"></div>
-    </section>
-
-    <!-- RIGHT / BOTTOM: INTERACTIVE LETTER WHEEL & CONTROLS -->
-    <section id="wheelSection" class="w-full lg:w-[340px] flex flex-col items-center justify-center pb-2 lg:pb-0 shrink-0" aria-label="Letter Wheel Controls">
+    <!-- MAIN GAME AREA (FITS 100% WITHIN REMAINING VIEWPORT HEIGHT) -->
+    <main class="flex-1 min-h-0 w-full py-1 flex flex-col lg:flex-row items-center justify-between lg:justify-center gap-1.5 lg:gap-10 overflow-hidden">
       
-      <!-- Combined Compact Status & Swiped Word Preview Bar -->
-      <div class="h-9 sm:h-11 flex items-center justify-center mb-1.5 w-full relative">
-        <!-- Feedback Toast Overlay -->
-        <div id="feedbackToast" class="opacity-0 pointer-events-none transition-all duration-200 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shadow-md absolute z-20">
-          Great word!
+      <!-- LEFT / TOP: CROSSWORD BOARD CONTAINER -->
+      <section id="boardSection" class="w-full flex-1 min-h-0 flex flex-col items-center justify-center overflow-hidden" aria-label="Crossword Grid">
+        <div id="gridWrapper" class="flex items-center justify-center w-full flex-1 min-h-0 overflow-hidden">
+          <div id="crosswordGrid" class="crossword-board"></div>
         </div>
-        <!-- Current Swiped/Typed Word Preview Banner -->
-        <div id="wordPreviewBanner" class="min-w-[96px] h-8 sm:h-10 px-4 rounded-2xl bg-white/95 border-2 border-orange-200 shadow-sm flex items-center justify-center gap-2 font-game text-lg sm:text-2xl font-bold tracking-widest text-stone-800 transition-all duration-150 opacity-0 scale-95">
-          <span id="wordPreviewText"></span>
-          <i id="wordCheckingSpinner" class="fa-solid fa-circle-notch fa-spin text-xs text-orange-500 hidden"></i>
+
+        <!-- Compact Word Checklist Pill Strip -->
+        <div id="wordLengthHints" class="mt-1 flex flex-wrap items-center justify-center gap-1 max-w-lg px-1 max-h-[38px] overflow-hidden shrink-0"></div>
+      </section>
+
+      <!-- RIGHT / BOTTOM: MEANING STRIP + INTERACTIVE LETTER WHEEL -->
+      <section id="wheelSection" class="w-full lg:w-[360px] flex flex-col items-center justify-center pb-2 lg:pb-0 shrink-0" aria-label="Letter Wheel Controls">
+        
+        <!-- Concise Word Meaning / Synonym Bar (Toggleable in Settings) -->
+        <div id="wordMeaningBar" class="hidden w-full max-w-sm mb-1.5 px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200/90 shadow-sm flex items-center gap-2 text-left">
+          <i class="fa-solid fa-book-open text-amber-600 text-xs shrink-0"></i>
+          <p id="wordMeaningText" class="text-[11px] sm:text-xs text-stone-700 leading-snug truncate">
+            Form a word to see its meaning or synonym.
+          </p>
         </div>
-      </div>
 
-      <!-- Circular Letter Wheel with SVG Line Overlay -->
-      <div class="relative flex items-center justify-center">
-        <!-- Shuffle Button (Bottom-Left of Wheel) -->
-        <button id="shuffleBtn" title="Shuffle Letters" aria-label="Shuffle Letters"
-          class="btn-tactile absolute -left-5 sm:-left-6 bottom-0.5 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border-2 border-stone-200 shadow-md flex items-center justify-center text-stone-700 hover:text-orange-600 z-20">
-          <i class="fa-solid fa-shuffle text-sm sm:text-base"></i>
-        </button>
-
-        <!-- Hint Button (Bottom-Right of Wheel) -->
-        <button id="hintBtn" title="Reveal a Random Letter" aria-label="Use Hint"
-          class="btn-tactile absolute -right-5 sm:-right-6 bottom-0.5 h-10 sm:h-11 px-3 sm:px-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white border-2 border-emerald-400 shadow-md flex items-center gap-1 font-bold text-xs sm:text-sm z-20">
-          <i class="fa-solid fa-lightbulb text-amber-200"></i>
-          <span id="hintCountDisplay">3</span>
-        </button>
-
-        <!-- Wheel Surface -->
-        <div id="letterWheel" class="wheel-container">
-          <!-- Center Decorative Hub -->
-          <div class="absolute inset-0 m-auto w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-orange-50/90 border border-orange-200/70 flex items-center justify-center pointer-events-none">
-            <i class="fa-solid fa-feather-pointed text-orange-300 text-base sm:text-lg"></i>
+        <!-- Combined Compact Status & Swiped Word Preview Bar -->
+        <div class="h-9 sm:h-10 flex items-center justify-center mb-1.5 w-full relative">
+          <!-- Feedback Toast Overlay -->
+          <div id="feedbackToast" class="opacity-0 pointer-events-none transition-all duration-200 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shadow-md absolute z-20">
+            Great word!
           </div>
-          <!-- SVG Canvas for Glowing Drag Connectors -->
-          <svg id="wheelSvg" class="absolute inset-0 w-full h-full pointer-events-none z-5">
-            <defs>
-              <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-            </defs>
-            <polyline id="wheelLine" points="" fill="none" stroke="#f97316" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.78" filter="url(#glow)" />
-          </svg>
-          <!-- Letter Nodes injected dynamically -->
-          <div id="wheelNodesLayer" class="absolute inset-0"></div>
+          <!-- Current Swiped/Typed Word Preview Banner -->
+          <div id="wordPreviewBanner" class="min-w-[96px] h-8 sm:h-10 px-4 rounded-2xl bg-white/95 border-2 border-orange-200 shadow-sm flex items-center justify-center gap-2 font-game text-lg sm:text-2xl font-bold tracking-widest text-stone-800 transition-all duration-150 opacity-0 scale-95">
+            <span id="wordPreviewText"></span>
+            <i id="wordCheckingSpinner" class="fa-solid fa-circle-notch fa-spin text-xs text-orange-500 hidden"></i>
+          </div>
+        </div>
+
+        <!-- Circular Letter Wheel with SVG Line Overlay -->
+        <div class="relative flex items-center justify-center">
+          <!-- Shuffle Button (Bottom-Left of Wheel) -->
+          <button id="shuffleBtn" title="Shuffle Letters" aria-label="Shuffle Letters"
+            class="btn-tactile absolute -left-5 sm:-left-6 bottom-0.5 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border-2 border-stone-200 shadow-md flex items-center justify-center text-stone-700 hover:text-orange-600 z-20">
+            <i class="fa-solid fa-shuffle text-sm sm:text-base"></i>
+          </button>
+
+          <!-- Hint Button (Bottom-Right of Wheel) -->
+          <button id="hintBtn" title="Reveal a Random Letter" aria-label="Use Hint"
+            class="btn-tactile absolute -right-5 sm:-right-6 bottom-0.5 h-10 sm:h-11 px-3 sm:px-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white border-2 border-emerald-400 shadow-md flex items-center gap-1 font-bold text-xs sm:text-sm z-20">
+            <i class="fa-solid fa-lightbulb text-amber-200"></i>
+            <span id="hintCountDisplay">3</span>
+          </button>
+
+          <!-- Wheel Surface -->
+          <div id="letterWheel" class="wheel-container">
+            <!-- Center Decorative Hub -->
+            <div class="absolute inset-0 m-auto w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-orange-50/90 border border-orange-200/70 flex items-center justify-center pointer-events-none">
+              <i class="fa-solid fa-feather-pointed text-orange-300 text-base sm:text-lg"></i>
+            </div>
+            <!-- SVG Canvas for Glowing Drag Connectors -->
+            <svg id="wheelSvg" class="absolute inset-0 w-full h-full pointer-events-none z-5">
+              <defs>
+                <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                </filter>
+              </defs>
+              <polyline id="wheelLine" points="" fill="none" stroke="#f97316" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.78" filter="url(#glow)" />
+            </svg>
+            <!-- Letter Nodes injected dynamically -->
+            <div id="wheelNodesLayer" class="absolute inset-0"></div>
+          </div>
+        </div>
+
+        <!-- Keyboard Helper Caption (Desktop only to save mobile vertical height) -->
+        <p class="hidden lg:block mt-2.5 text-[11px] text-stone-500 font-medium text-center">
+          Drag across letters, tap nodes, or type on your keyboard
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="fixed inset-0 bg-stone-900/55 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+            <i class="fa-solid fa-gear text-base"></i>
+          </div>
+          <h3 class="font-game text-2xl font-bold text-stone-800">Settings</h3>
+        </div>
+        <button id="closeSettingsModalBtn" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <!-- Word Meaning Toggle Row -->
+        <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-sm text-stone-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-book-open text-amber-500"></i>
+              <span>Word Meaning &amp; Synonym</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">
+              Show a short definition or synonym whenever you form a valid word.
+            </p>
+          </div>
+          <button id="meaningToggleBtn" role="switch" aria-checked="true" aria-label="Toggle Word Meaning Display" class="toggle-track active">
+            <span class="toggle-thumb"></span>
+          </button>
         </div>
       </div>
 
-      <!-- Keyboard Helper Caption (Desktop only to save mobile vertical height) -->
-      <p class="hidden lg:block mt-2.5 text-[11px] text-stone-500 font-medium text-center">
-        Drag across letters, tap nodes, or type on your keyboard
-      </p>
-    </section>
-  </main>
+      <button id="doneSettingsBtn" class="btn-tactile mt-5 w-full py-2.5 rounded-xl bg-stone-800 text-white font-bold text-sm">
+        Done
+      </button>
+    </div>
+  </div>
 
   <!-- LEVEL COMPLETE CELEBRATION MODAL -->
   <div id="levelCompleteModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
@@ -491,11 +624,11 @@
         </button>
       </div>
       <p class="text-xs text-stone-500 mb-3">
-        Valid English words formed from the wheel that match an expected puzzle word length (but aren't on the grid) count as Bonus Words. Every <strong>3 bonus words</strong> earns <strong>+1 Hint</strong>!
+        Valid English words formed from the wheel that match an expected puzzle word length (but aren't on the grid) count as Bonus Words. Every <strong>10 bonus words</strong> earns <strong>+1 Hint</strong>!
       </p>
       <div class="mb-3 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-bold text-amber-900">
         <span>Progress to next bonus hint:</span>
-        <span id="bonusProgressText">0 / 3</span>
+        <span id="bonusProgressText">0 / 10</span>
       </div>
       <div id="bonusWordsList" class="min-h-[110px] max-h-[220px] overflow-y-auto p-3 rounded-2xl bg-stone-50 border border-stone-200 flex flex-wrap gap-2 content-start">
         <span class="text-xs text-stone-400 italic">No bonus words discovered in this puzzle yet.</span>
@@ -527,7 +660,7 @@
         </li>
         <li class="flex items-start gap-3">
           <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-600 font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
-          <span><strong>Bonus Words:</strong> Find extra valid words not on the board—every 3 bonus words awards an extra hint. Your game saves automatically!</span>
+          <span><strong>Bonus Words:</strong> Find extra valid words not on the board—every 10 bonus words awards an extra hint. Your game saves automatically!</span>
         </li>
       </ul>
       <button id="gotItBtn" class="btn-tactile mt-6 w-full py-3 rounded-xl bg-stone-800 text-white font-bold text-sm">
@@ -860,7 +993,199 @@
     // 2. HYBRID LIVE DICTIONARY CACHE & ONLINE VALIDATOR
     // ----------------------------------------------------------------------------
     const LIVE_CACHE_STORAGE_KEY = "wordcross_live_dict_cache_v3";
+    const MEANINGS_CACHE_STORAGE_KEY = "wordcross_meanings_cache_v1";
     let liveDictCache = {};
+    let wordMeaningsCache = {};
+
+    // Compact offline mini-glossary for instant offline learning
+    const OFFLINE_MINI_GLOSSARY = {
+      TRACE: "a mark, sign, or faint outline left behind",
+      CRATE: "a sturdy wooden or plastic box for shipping",
+      REACT: "to respond to an action or event",
+      CATER: "to provide food or satisfy a need",
+      STARE: "to look steadily and intently",
+      TEARS: "drops of salty liquid from the eyes",
+      RATES: "measures, speeds, or prices per unit",
+      EARTH: "our planet, or soil and ground",
+      HEART: "the organ that pumps blood; core or center",
+      STEAM: "water vapor produced by boiling",
+      STONE: "hard solid mineral matter; a rock",
+      TRAIN: "connected rail cars, or to practice a skill",
+      PLANT: "a living green organism, or to place in soil",
+      SPEAR: "a long weapon with a pointed tip",
+      CRANE: "a tall lifting machine or long-legged bird",
+      SLATE: "a fine-grained gray rock; a list of candidates",
+      DREAM: "images during sleep, or a cherished goal",
+      SPARK: "a tiny fiery particle; a sudden flash",
+      CROWN: "a royal headpiece, or the top of something",
+      STAR: "a glowing celestial body, or a lead performer",
+      TEAM: "a group working together toward a goal",
+      CARE: "attention, concern, or looking after someone",
+      LATE: "arriving after the expected time",
+      PART: "a piece or portion of a whole",
+      TONE: "the quality of a sound, voice, or color",
+      READ: "to look at and understand written words",
+      SALE: "the exchange of goods for money; a discount",
+      RACE: "a contest of speed",
+      ACRE: "a unit of land area (4,840 sq yards)",
+      CART: "a wheeled vehicle for carrying loads",
+      CAST: "to throw, shape in a mold, or actors in a show",
+      RATE: "a speed, frequency, or charge",
+      TEAR: "to rip apart, or a drop from the eye",
+      SEAT: "a place to sit",
+      EAST: "the compass direction where the sun rises",
+      TALE: "a story or imaginative narrative",
+      SEAL: "to close tightly, or a marine mammal",
+      PLAN: "a detailed proposal for doing something",
+      TIME: "the ongoing progression of events",
+      NOTE: "a brief written record or musical pitch",
+      MASTER: "a skilled expert, or to learn completely",
+      STREAM: "a small narrow river or continuous flow",
+      PLANET: "a large celestial body orbiting a star",
+      GARDEN: "a plot of ground for growing plants",
+      CASTLE: "a large fortified historic building",
+      SILVER: "a shiny precious grayish-white metal",
+      SPRING: "the season after winter, or a coiled wire",
+      BRIDGE: "a structure built to cross an obstacle",
+      FOREST: "a large area covered chiefly with trees",
+      MARKET: "a place where goods are bought and sold",
+      TRAVEL: "to journey from one place to another",
+      WONDER: "a feeling of amazement or curiosity"
+    };
+
+    function loadMeaningsCache() {
+      try {
+        const raw = localStorage.getItem(MEANINGS_CACHE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") wordMeaningsCache = parsed;
+        }
+      } catch (e) {
+        wordMeaningsCache = {};
+      }
+    }
+
+    function saveMeaningsCache() {
+      try {
+        const keys = Object.keys(wordMeaningsCache);
+        if (keys.length > 600) {
+          keys.slice(0, keys.length - 500).forEach(k => delete wordMeaningsCache[k]);
+        }
+        localStorage.setItem(MEANINGS_CACHE_STORAGE_KEY, JSON.stringify(wordMeaningsCache));
+      } catch (e) {}
+    }
+
+    function formatShortMeaning(rawText) {
+      if (!rawText) return "";
+      let clean = rawText.replace(/^[a-z]+\t/i, "").replace(/\s+/g, " ").trim();
+      if (clean.length > 82) {
+        clean = clean.slice(0, 79).replace(/\s+\S*$/, "") + "…";
+      }
+      return clean;
+    }
+
+    async function fetchWordMeaning(word) {
+      const upper = (word || "").trim().toUpperCase();
+      const lower = upper.toLowerCase();
+      if (!upper) return null;
+
+      if (wordMeaningsCache[upper]) return wordMeaningsCache[upper];
+      if (OFFLINE_MINI_GLOSSARY[upper]) return OFFLINE_MINI_GLOSSARY[upper];
+      if (!isInternetAvailable()) return null;
+
+      // Primary: Free Dictionary API (short definition or synonym)
+      try {
+        const res = await fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`, 2400);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data[0] && Array.isArray(data[0].meanings)) {
+            for (const m of data[0].meanings) {
+              if (Array.isArray(m.definitions) && m.definitions[0] && m.definitions[0].definition) {
+                const def = formatShortMeaning(m.definitions[0].definition);
+                if (def) {
+                  wordMeaningsCache[upper] = def;
+                  saveMeaningsCache();
+                  return def;
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {}
+
+      // Fallback: Datamuse definition / synonym lookup
+      try {
+        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&md=d&max=1`, 2200);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data[0] && Array.isArray(data[0].defs) && data[0].defs[0]) {
+            const def = formatShortMeaning(data[0].defs[0]);
+            if (def) {
+              wordMeaningsCache[upper] = def;
+              saveMeaningsCache();
+              return def;
+            }
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const synRes = await fetchWithTimeout(`https://api.datamuse.com/words?rel_syn=${encodeURIComponent(lower)}&max=3`, 2000);
+        if (synRes.ok) {
+          const synData = await synRes.json();
+          if (Array.isArray(synData) && synData.length > 0) {
+            const syns = synData.map(s => s.word).filter(Boolean).slice(0, 3).join(", ");
+            if (syns) {
+              const txt = `Similar to: ${syns}`;
+              wordMeaningsCache[upper] = txt;
+              saveMeaningsCache();
+              return txt;
+            }
+          }
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    async function showWordMeaning(word) {
+      const bar = document.getElementById("wordMeaningBar");
+      const textEl = document.getElementById("wordMeaningText");
+      if (!bar || !textEl) return;
+
+      if (!gameState.settings || !gameState.settings.showMeanings) {
+        bar.classList.add("hidden");
+        return;
+      }
+
+      const upper = (word || "").trim().toUpperCase();
+      bar.classList.remove("hidden");
+      textEl.innerHTML = `<strong class="text-amber-900">${upper}</strong> — <span class="text-stone-400 italic">looking up meaning…</span>`;
+
+      const meaning = await fetchWordMeaning(upper);
+      if (!gameState.settings.showMeanings) {
+        bar.classList.add("hidden");
+        return;
+      }
+
+      if (meaning) {
+        textEl.innerHTML = `<strong class="text-amber-900">${upper}</strong> — <span>${meaning}</span>`;
+      } else {
+        textEl.innerHTML = `<strong class="text-amber-900">${upper}</strong> — <span class="text-stone-400">valid English word</span>`;
+      }
+    }
+
+    function resetMeaningBar() {
+      const bar = document.getElementById("wordMeaningBar");
+      const textEl = document.getElementById("wordMeaningText");
+      if (!bar || !textEl) return;
+      if (gameState.settings && gameState.settings.showMeanings) {
+        bar.classList.remove("hidden");
+        textEl.innerHTML = `<span class="text-stone-400">Form a word to see its meaning or synonym.</span>`;
+      } else {
+        bar.classList.add("hidden");
+      }
+    }
 
     function loadLiveDictCache() {
       try {
@@ -1238,7 +1563,10 @@
       revealedCells: {},
       bonusWords: [],
       bonusProgress: 0,
-      usedRoots: []
+      usedRoots: [],
+      settings: {
+        showMeanings: true
+      }
     };
 
     function saveGameState() {
@@ -1257,7 +1585,11 @@
         if (parsed && Array.isArray(parsed.targetWords) && parsed.targetWords.length > 0 && Array.isArray(parsed.wheelLetters) && parsed.wheelLetters.length > 0) {
           gameState = {
             ...gameState,
-            ...parsed
+            ...parsed,
+            settings: {
+              showMeanings: true,
+              ...(parsed.settings || {})
+            }
           };
           return true;
         }
@@ -1364,7 +1696,53 @@
       gameState.usedRoots.push(chosenRoot);
 
       saveGameState();
+      resetMeaningBar();
       renderAll();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 5B. TWO-SCREEN NAVIGATION (HOME SCREEN <-> GAME SCREEN)
+    // ----------------------------------------------------------------------------
+    let activeScreen = "home";
+
+    function showHomeScreen() {
+      activeScreen = "home";
+      clearSelection();
+      document.getElementById("gameScreen").classList.add("hidden");
+      document.getElementById("gameScreen").classList.remove("flex");
+      document.getElementById("homeScreen").classList.remove("hidden");
+      document.getElementById("homeScreen").classList.add("flex");
+      updateStatsUI();
+    }
+
+    function showGameScreen() {
+      activeScreen = "game";
+      document.getElementById("homeScreen").classList.add("hidden");
+      document.getElementById("homeScreen").classList.remove("flex");
+      document.getElementById("gameScreen").classList.remove("hidden");
+      document.getElementById("gameScreen").classList.add("flex");
+      applySettingsUI();
+      // Recompute responsive grid & wheel coordinates once visible
+      requestAnimationFrame(() => {
+        renderAll();
+      });
+    }
+
+    function applySettingsUI() {
+      const enabled = Boolean(gameState.settings && gameState.settings.showMeanings);
+      const toggleBtn = document.getElementById("meaningToggleBtn");
+      if (toggleBtn) {
+        toggleBtn.classList.toggle("active", enabled);
+        toggleBtn.setAttribute("aria-checked", String(enabled));
+      }
+      const bar = document.getElementById("wordMeaningBar");
+      if (bar) {
+        if (enabled) {
+          bar.classList.remove("hidden");
+        } else {
+          bar.classList.add("hidden");
+        }
+      }
     }
 
     // ----------------------------------------------------------------------------
@@ -1506,18 +1884,29 @@
 
     function updateStatsUI() {
       document.getElementById("levelBadge").textContent = `Level ${gameState.level}`;
+      document.getElementById("homeLevelDisplay").textContent = gameState.level;
+      document.getElementById("resumeBadge").textContent = `Level ${gameState.level}`;
       document.getElementById("difficultySelect").value = gameState.difficulty;
       document.getElementById("scoreDisplay").textContent = gameState.score;
 
       const foundCount = gameState.targetWords.filter(w => w.found).length;
       const totalCount = gameState.targetWords.length;
       document.getElementById("progressDisplay").textContent = `${foundCount} / ${totalCount}`;
+      document.getElementById("homeProgressDisplay").textContent = `${foundCount} / ${totalCount}`;
 
       document.getElementById("hintCountDisplay").textContent = gameState.hints;
+      document.getElementById("homeHintsDisplay").textContent = gameState.hints;
       document.getElementById("hintBtn").disabled = gameState.hints <= 0;
 
+      // Show Resume button when a puzzle is ready to continue
+      const resumeBtn = document.getElementById("resumeGameBtn");
+      if (resumeBtn) {
+        const hasActiveBoard = totalCount > 0 && foundCount < totalCount;
+        resumeBtn.classList.toggle("hidden", !hasActiveBoard);
+      }
+
       document.getElementById("bonusCountDisplay").textContent = gameState.bonusWords.length;
-      document.getElementById("bonusProgressText").textContent = `${gameState.bonusProgress} / 3`;
+      document.getElementById("bonusProgressText").textContent = `${gameState.bonusProgress} / 10`;
 
       const bonusListEl = document.getElementById("bonusWordsList");
       if (gameState.bonusWords.length === 0) {
@@ -1692,10 +2081,12 @@
     });
 
     window.addEventListener("keydown", e => {
+      if (activeScreen !== "game") return;
       if (!document.getElementById("levelCompleteModal").classList.contains("hidden") ||
           !document.getElementById("helpModal").classList.contains("hidden") ||
           !document.getElementById("bonusWordsModal").classList.contains("hidden") ||
           !document.getElementById("confirmNewModal").classList.contains("hidden") ||
+          !document.getElementById("settingsModal").classList.contains("hidden") ||
           !document.getElementById("installGuideModal").classList.contains("hidden")) {
         return;
       }
@@ -1815,6 +2206,7 @@
         gameState.score += earnedPts;
 
         showFeedback(`Awesome! +${earnedPts} pts`, "success");
+        showWordMeaning(clean);
         saveGameState();
         renderGrid(newlyAnimated, "anim-pop");
         renderWordLengthPills();
@@ -1825,6 +2217,7 @@
 
       if (gameState.bonusWords.includes(clean)) {
         showFeedback(`"${clean}" already in Bonus Words!`, "warning");
+        showWordMeaning(clean);
         return;
       }
 
@@ -1836,14 +2229,15 @@
           gameState.bonusProgress += 1;
           gameState.score += clean.length * 5;
 
-          if (gameState.bonusProgress >= 3) {
+          if (gameState.bonusProgress >= 10) {
             gameState.bonusProgress = 0;
             gameState.hints += 1;
             showFeedback(`Bonus "${clean}"! +1 Hint Earned!`, "bonus");
           } else {
-            showFeedback(`Bonus Word "${clean}"! (${gameState.bonusProgress}/3)`, "bonus");
+            showFeedback(`Bonus Word "${clean}"! (${gameState.bonusProgress}/10)`, "bonus");
           }
 
+          showWordMeaning(clean);
           saveGameState();
           updateStatsUI();
         } else {
@@ -1857,7 +2251,7 @@
 
     function useHint() {
       if (gameState.hints <= 0) {
-        showFeedback("No hints left! Solve a puzzle or find 3 bonus words.", "warning");
+        showFeedback("No hints left! Solve a puzzle or find 10 bonus words.", "warning");
         return;
       }
 
@@ -1959,6 +2353,40 @@
     // ----------------------------------------------------------------------------
     // 9. EVENT LISTENERS & INITIALIZATION
     // ----------------------------------------------------------------------------
+    document.getElementById("backHomeBtn").addEventListener("click", showHomeScreen);
+
+    document.getElementById("resumeGameBtn").addEventListener("click", () => {
+      showGameScreen();
+    });
+
+    document.getElementById("settingsBtn").addEventListener("click", () => {
+      applySettingsUI();
+      const modal = document.getElementById("settingsModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+
+    const closeSettingsModal = () => {
+      const modal = document.getElementById("settingsModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+    document.getElementById("closeSettingsModalBtn").addEventListener("click", closeSettingsModal);
+    document.getElementById("doneSettingsBtn").addEventListener("click", closeSettingsModal);
+
+    document.getElementById("meaningToggleBtn").addEventListener("click", () => {
+      if (!gameState.settings) gameState.settings = { showMeanings: true };
+      gameState.settings.showMeanings = !gameState.settings.showMeanings;
+      saveGameState();
+      applySettingsUI();
+      if (activeScreen === "game") {
+        requestAnimationFrame(() => {
+          renderGrid();
+          renderWheel();
+        });
+      }
+    });
+
     document.getElementById("shuffleBtn").addEventListener("click", () => {
       clearSelection();
       gameState.wheelLetters = shuffleArray(gameState.wheelLetters);
@@ -1968,7 +2396,8 @@
 
     document.getElementById("hintBtn").addEventListener("click", useHint);
 
-    document.getElementById("newGameBtn").addEventListener("click", () => {
+    document.getElementById("newGameBtn").addEventListener("click", async () => {
+      const selectedDiff = document.getElementById("difficultySelect").value;
       const anyProgress = gameState.targetWords.some(w => w.found) || Object.keys(gameState.revealedCells).length > 0;
       const allDone = gameState.targetWords.every(w => w.found);
       if (anyProgress && !allDone) {
@@ -1976,7 +2405,8 @@
         modal.classList.remove("hidden");
         modal.classList.add("flex");
       } else {
-        generateNewPuzzle(gameState.difficulty, false);
+        await generateNewPuzzle(selectedDiff, false);
+        showGameScreen();
       }
     });
 
@@ -1986,16 +2416,18 @@
       modal.classList.remove("flex");
     });
 
-    document.getElementById("confirmNewGameBtn").addEventListener("click", () => {
+    document.getElementById("confirmNewGameBtn").addEventListener("click", async () => {
       const modal = document.getElementById("confirmNewModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
-      generateNewPuzzle(gameState.difficulty, false);
+      const selectedDiff = document.getElementById("difficultySelect").value;
+      await generateNewPuzzle(selectedDiff, false);
+      showGameScreen();
     });
 
     document.getElementById("difficultySelect").addEventListener("change", e => {
-      const selectedDiff = e.target.value;
-      generateNewPuzzle(selectedDiff, false);
+      gameState.difficulty = e.target.value;
+      saveGameState();
     });
 
     document.getElementById("nextPuzzleBtn").addEventListener("click", () => {
@@ -2055,9 +2487,11 @@
     document.getElementById("doneInstallModalBtn").addEventListener("click", closeInstallModal);
 
     window.addEventListener("resize", () => {
-      renderGrid();
-      renderWheel();
-      updateSelectionVisuals();
+      if (activeScreen === "game") {
+        renderGrid();
+        renderWheel();
+        updateSelectionVisuals();
+      }
     });
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -2067,11 +2501,10 @@
         if (btn) btn.classList.add("hidden");
       }
       loadLiveDictCache();
+      loadMeaningsCache();
       updateDictionaryStatusUI();
       const restored = loadGameState();
-      if (restored) {
-        renderAll();
-      } else {
+      if (!restored) {
         const initialOffline = buildOfflinePuzzleSync(gameState.difficulty);
         gameState.rootWord = initialOffline.rootWord;
         gameState.wheelLetters = shuffleArray(initialOffline.rootWord.split(""));
@@ -2080,8 +2513,10 @@
         gameState.targetWords = initialOffline.layout.words;
         gameState.usedRoots.push(initialOffline.rootWord);
         saveGameState();
-        renderAll();
       }
+      applySettingsUI();
+      resetMeaningBar();
+      showHomeScreen();
     });
   </script>
 </body>
