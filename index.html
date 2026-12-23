@@ -342,7 +342,7 @@
         <div id="crosswordGrid" class="crossword-board"></div>
       </div>
 
-      <!-- Compact Word Checklist Pill Strip (shows lengths of remaining words for subtle guidance) -->
+      <!-- Compact Word Checklist Pill Strip -->
       <div id="wordLengthHints" class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 max-w-lg px-2"></div>
     </section>
 
@@ -508,7 +508,7 @@
     </div>
   </div>
 
-  <!-- CONFIRM NEW GAME MODAL (Replaces browser confirm()) -->
+  <!-- CONFIRM NEW GAME MODAL -->
   <div id="confirmNewModal" class="fixed inset-0 bg-stone-900/55 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border border-stone-200">
       <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center text-xl">
@@ -534,16 +534,6 @@
      * ============================================================================
      * WORDCROSS ENGINE — HYBRID OFFLINE + ONLINE LIVE DICTIONARY CROSSWORD APP
      * ============================================================================
-     * Architecture:
-     * 1. Expanded Offline English Dictionary (~2,000+ common 3–8 letter words incl. TRACE)
-     * 2. Hybrid Word Validator (`isValidWord`):
-     *    - Checks Offline Set + Cached Live Words first (instant)
-     *    - Falls back to Datamuse API & Free Dictionary API when online, caching results
-     * 3. Hybrid Puzzle Generator (`generateNewPuzzle`):
-     *    - When online, fetches fresh root words & sub-words from Datamuse API
-     *    - Falls back seamlessly to Offline Generator on timeout/offline/low density
-     * 4. Procedural Intersecting Crossword Layout Generator (6–12 intersecting words)
-     * 5. Interactive SVG Wheel Controller, Hint System, Bonus Tracker & LocalStorage
      */
 
     // ----------------------------------------------------------------------------
@@ -670,7 +660,6 @@
       WEATHER WELCOME WESTERN WITHOUT WORKING WRITING
     `;
 
-    // Build clean, deduplicated Set of uppercase offline words (3 to 8 chars)
     const OFFLINE_DICTIONARY_SET = new Set(
       RAW_DICTIONARY.trim()
         .split(/\s+/)
@@ -678,7 +667,6 @@
         .filter(w => /^[A-Z]{3,8}$/.test(w))
     );
 
-    // Extra common 3-8 letter words (including TRACE, CRATE, REACT, CATER, etc.) ensured in offline set
     const EXTRA_OFFLINE_WORDS = [
       "TRACE", "CRATE", "REACT", "CATER", "CARET", "RECTA", "STARE", "TEARS", "RATES", "ASTER",
       "SPARE", "PEARS", "PARSE", "REAPS", "STRAP", "PARTS", "TRAPS", "TARPS", "TALES", "STEAL",
@@ -695,7 +683,7 @@
       "MEAT", "MATE", "STEM", "TIME", "ITEM", "MITE", "EMIT", "TIER", "TIRE", "RITE", "SITE",
       "TIES", "RISE", "SIRE", "IRES", "REST", "RETS", "SENT", "NEST", "TENS", "NETS", "NOTE",
       "TONE", "ONES", "NOSE", "EONS", "BARE", "BEAR", "BEAT", "BETA", "BATE", "BOAT", "COAT",
-      "TACO", "COST", "COTS", "SCOT", "SORT", "ROTS", "TORN", "ROTN", "RENT", "TERN", "FERN",
+      "TACO", "COST", "COTS", "SCOT", "TORN", "RENT", "TERN", "FERN",
       "TURN", "RUNT", "BURN", "CURB", "CRIB", "BRIM", "TRIM", "GRIM", "GRIN", "RING", "SING",
       "SIGN", "GINS", "SONG", "SNOG", "LONG", "ALONG", "ANGLE", "ANGEL", "GLEAN", "GENAL"
     ];
@@ -703,7 +691,6 @@
       if (/^[A-Z]{3,8}$/.test(w)) OFFLINE_DICTIONARY_SET.add(w);
     });
 
-    // Curated high-yield base letter pools grouped by difficulty (Offline Fallback)
     const ROOT_POOLS = {
       easy: [
         "STAR", "TEAM", "CARE", "LATE", "PART", "TONE", "READ", "SALE",
@@ -733,17 +720,861 @@
     // ----------------------------------------------------------------------------
     // 2. HYBRID LIVE DICTIONARY CACHE & ONLINE VALIDATOR
     // ----------------------------------------------------------------------------
-    const LIVE_CACHE_STORAGE_KEY = "wordcross_live_dict_cache_v2";
-    // Stores { "WORD": true | false } for words verified via online dictionary APIs
+    const LIVE_CACHE_STORAGE_KEY = "wordcross_live_dict_cache_v3";
     let liveDictCache = {};
-// ... existing code ... -->
+
+    function loadLiveDictCache() {
+      try {
+        const raw = localStorage.getItem(LIVE_CACHE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") liveDictCache = parsed;
+        }
+      } catch (e) {
+        liveDictCache = {};
+      }
+    }
+
+    function saveLiveDictCache() {
+      try {
+        const keys = Object.keys(liveDictCache);
+        if (keys.length > 2500) {
+          keys.slice(0, keys.length - 2000).forEach(k => delete liveDictCache[k]);
+        }
+        localStorage.setItem(LIVE_CACHE_STORAGE_KEY, JSON.stringify(liveDictCache));
+      } catch (e) {}
+    }
+
+    function isInternetAvailable() {
+      return typeof navigator !== "undefined" ? navigator.onLine !== false : true;
+    }
+
+    function updateDictionaryStatusUI() {
+      const badge = document.getElementById("dictStatusBadge");
+      const dot = document.getElementById("dictStatusDot");
+      const text = document.getElementById("dictStatusText");
+      if (!badge || !dot || !text) return;
+
+      if (isInternetAvailable()) {
+        badge.className = "px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1";
+        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
+        text.textContent = "Online Dictionary";
+      } else {
+        badge.className = "px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1";
+        dot.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
+        text.textContent = "Offline Dictionary";
+      }
+    }
+
+    window.addEventListener("online", updateDictionaryStatusUI);
+    window.addEventListener("offline", updateDictionaryStatusUI);
+
+    async function fetchWithTimeout(url, timeoutMs = 2800) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        return response;
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
+
+    async function checkLiveDictionaryAPI(word) {
+      const upper = word.toUpperCase();
+      const lower = word.toLowerCase();
+
+      try {
+        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&max=3`, 2600);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            const exactMatch = data.some(entry => entry && entry.word && entry.word.toUpperCase() === upper);
+            if (exactMatch) return true;
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const dictRes = await fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`, 2800);
+        if (dictRes.ok) {
+          const dictData = await dictRes.json();
+          if (Array.isArray(dictData) && dictData.length > 0) return true;
+        } else if (dictRes.status === 404) {
+          return false;
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    async function isValidWord(word) {
+      const clean = (word || "").trim().toUpperCase();
+      if (!/^[A-Z]{3,8}$/.test(clean)) return false;
+
+      if (OFFLINE_DICTIONARY_SET.has(clean)) return true;
+
+      if (Object.prototype.hasOwnProperty.call(liveDictCache, clean)) {
+        return liveDictCache[clean] === true;
+      }
+
+      if (!isInternetAvailable()) return false;
+
+      const spinner = document.getElementById("wordCheckingSpinner");
+      if (spinner) spinner.classList.remove("hidden");
+      try {
+        const liveResult = await checkLiveDictionaryAPI(clean);
+        if (typeof liveResult === "boolean") {
+          liveDictCache[clean] = liveResult;
+          saveLiveDictCache();
+          return liveResult;
+        }
+      } finally {
+        if (spinner) spinner.classList.add("hidden");
+      }
+
+      return false;
+    }
+
+    // ----------------------------------------------------------------------------
+    // 3. MULTISETS & WORD GENERATION HELPERS
+    // ----------------------------------------------------------------------------
+    function getLetterCounts(word) {
+      const counts = {};
+      for (const ch of word) {
+        counts[ch] = (counts[ch] || 0) + 1;
+      }
+      return counts;
+    }
+
+    function canFormFromPool(word, poolCounts) {
+      const needed = {};
+      for (const ch of word) {
+        needed[ch] = (needed[ch] || 0) + 1;
+        if (!poolCounts[ch] || needed[ch] > poolCounts[ch]) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function getValidSubwordsOffline(rootWord) {
+      const poolCounts = getLetterCounts(rootWord);
+      const valid = [];
+      for (const word of OFFLINE_DICTIONARY_SET) {
+        if (word.length >= 3 && word.length <= rootWord.length) {
+          if (canFormFromPool(word, poolCounts)) {
+            valid.push(word);
+          }
+        }
+      }
+      return valid;
+    }
+
+    async function fetchLivePuzzleCandidate(difficulty) {
+      if (!isInternetAvailable()) return null;
+
+      const cfg = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.medium;
+      const targetLen = cfg.rootLenChoices[Math.floor(Math.random() * cfg.rootLenChoices.length)];
+      const alphabet = "ABCDEFGHILMNOPRSTUVW";
+      const seedLetter = alphabet[Math.floor(Math.random() * alphabet.length)];
+      const pattern = `${seedLetter}${"?".repeat(targetLen - 1)}`;
+
+      try {
+        const rootRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${pattern}&md=f&max=60`, 2800);
+        if (!rootRes.ok) return null;
+        const rootData = await rootRes.json();
+        if (!Array.isArray(rootData) || rootData.length === 0) return null;
+
+        const cleanRoots = rootData
+          .map(item => (item.word || "").toUpperCase())
+          .filter(w => new RegExp(`^[A-Z]{${targetLen}}$`).test(w));
+
+        if (cleanRoots.length === 0) return null;
+
+        const chosenRoot = cleanRoots[Math.floor(Math.random() * Math.min(cleanRoots.length, 25))];
+        const poolCounts = getLetterCounts(chosenRoot);
+        const subwordSet = new Set(getValidSubwordsOffline(chosenRoot));
+        subwordSet.add(chosenRoot);
+
+        try {
+          const anagramRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=*&ml=&max=80&rel_ana=${encodeURIComponent(chosenRoot.toLowerCase())}`, 2200);
+          if (anagramRes.ok) {
+            const anaData = await anagramRes.json();
+            if (Array.isArray(anaData)) {
+              anaData.forEach(item => {
+                const w = (item.word || "").toUpperCase();
+                if (/^[A-Z]{3,8}$/.test(w) && canFormFromPool(w, poolCounts)) {
+                  subwordSet.add(w);
+                  liveDictCache[w] = true;
+                }
+              });
+            }
+          }
+        } catch (e) {}
+
+        liveDictCache[chosenRoot] = true;
+        saveLiveDictCache();
+
+        const validSubwords = Array.from(subwordSet);
+        if (validSubwords.length >= cfg.minWords) {
+          return { rootWord: chosenRoot, subwords: validSubwords, source: "live" };
+        }
+      } catch (e) {
+        return null;
+      }
+      return null;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // ----------------------------------------------------------------------------
+    // 4. PROCEDURAL INTERSECTING CROSSWORD GENERATOR
+    // ----------------------------------------------------------------------------
+    function buildCrosswordLayout(candidateWords, targetCount) {
+      const sorted = [...candidateWords].sort((a, b) => {
+        if (b.length !== a.length) return b.length - a.length;
+        return Math.random() - 0.5;
+      });
+
+      const placed = [];
+      const gridMap = new Map();
+      const key = (r, c) => `${r},${c}`;
+
+      const firstWord = sorted[0];
+      placed.push({ word: firstWord, row: 0, col: 0, dir: "H" });
+      for (let i = 0; i < firstWord.length; i++) {
+        gridMap.set(key(0, i), firstWord[i]);
+      }
+
+      const remaining = sorted.slice(1);
+      let progressMade = true;
+
+      while (placed.length < targetCount && progressMade) {
+        progressMade = false;
+
+        for (let idx = 0; idx < remaining.length; idx++) {
+          const candidate = remaining[idx];
+          if (placed.some(p => p.word === candidate)) continue;
+
+          const possiblePlacements = [];
+
+          for (const existing of placed) {
+            const newDir = existing.dir === "H" ? "V" : "H";
+
+            for (let i = 0; i < existing.word.length; i++) {
+              const exChar = existing.word[i];
+              const exRow = existing.dir === "H" ? existing.row : existing.row + i;
+              const exCol = existing.dir === "H" ? existing.col + i : existing.col;
+
+              for (let j = 0; j < candidate.length; j++) {
+                if (candidate[j] !== exChar) continue;
+
+                const startRow = newDir === "H" ? exRow : exRow - j;
+                const startCol = newDir === "H" ? exCol - j : exCol;
+
+                if (canPlaceWordOnGrid(candidate, startRow, startCol, newDir, gridMap)) {
+                  const intersections = countIntersections(candidate, startRow, startCol, newDir, gridMap);
+                  possiblePlacements.push({
+                    word: candidate,
+                    row: startRow,
+                    col: startCol,
+                    dir: newDir,
+                    intersections
+                  });
+                }
+              }
+            }
+          }
+
+          if (possiblePlacements.length > 0) {
+            possiblePlacements.sort((a, b) => b.intersections - a.intersections || (Math.random() - 0.5));
+            const best = possiblePlacements[0];
+            placed.push({ word: best.word, row: best.row, col: best.col, dir: best.dir });
+            for (let k = 0; k < best.word.length; k++) {
+              const r = best.dir === "H" ? best.row : best.row + k;
+              const c = best.dir === "H" ? best.col + k : best.col;
+              gridMap.set(key(r, c), best.word[k]);
+            }
+            remaining.splice(idx, 1);
+            progressMade = true;
+            break;
+          }
+        }
+      }
+
+      let minR = Infinity, maxR = -Infinity, minC = Infinity, maxC = -Infinity;
+      for (const p of placed) {
+        const endR = p.dir === "H" ? p.row : p.row + p.word.length - 1;
+        const endC = p.dir === "H" ? p.col + p.word.length - 1 : p.col;
+        minR = Math.min(minR, p.row);
+        maxR = Math.max(maxR, endR);
+        minC = Math.min(minC, p.col);
+        maxC = Math.max(maxC, endC);
+      }
+
+      const normalizedWords = placed.map(p => ({
+        word: p.word,
+        row: p.row - minR,
+        col: p.col - minC,
+        dir: p.dir,
+        found: false
+      }));
+
+      return {
+        rows: maxR - minR + 1,
+        cols: maxC - minC + 1,
+        words: normalizedWords
+      };
+    }
+
+    function canPlaceWordOnGrid(word, startRow, startCol, dir, gridMap) {
+      const key = (r, c) => `${r},${c}`;
+      let hasIntersection = false;
+
+      const beforeR = dir === "H" ? startRow : startRow - 1;
+      const beforeC = dir === "H" ? startCol - 1 : startCol;
+      const afterR = dir === "H" ? startRow : startRow + word.length;
+      const afterC = dir === "H" ? startCol + word.length : startCol;
+      if (gridMap.has(key(beforeR, beforeC)) || gridMap.has(key(afterR, afterC))) {
+        return false;
+      }
+
+      for (let i = 0; i < word.length; i++) {
+        const r = dir === "H" ? startRow : startRow + i;
+        const c = dir === "H" ? startCol + i : startCol;
+        const existingChar = gridMap.get(key(r, c));
+
+        if (existingChar !== undefined) {
+          if (existingChar !== word[i]) {
+            return false;
+          }
+          hasIntersection = true;
+        } else {
+          if (dir === "H") {
+            if (gridMap.has(key(r - 1, c)) || gridMap.has(key(r + 1, c))) return false;
+          } else {
+            if (gridMap.has(key(r, c - 1)) || gridMap.has(key(r, c + 1))) return false;
+          }
+        }
+      }
+
+      return hasIntersection;
+    }
+
+    function countIntersections(word, startRow, startCol, dir, gridMap) {
+      let count = 0;
+      for (let i = 0; i < word.length; i++) {
+        const r = dir === "H" ? startRow : startRow + i;
+        const c = dir === "H" ? startCol + i : startCol;
+        if (gridMap.get(`${r},${c}`) === word[i]) count++;
+      }
+      return count;
+    }
+
     // ----------------------------------------------------------------------------
     // 5. GAME STATE & LOCALSTORAGE PERSISTENCE
     // ----------------------------------------------------------------------------
-    const STORAGE_KEY = "wordcross_save_v2";
+    const STORAGE_KEY = "wordcross_save_v3";
 
     let gameState = {
-// ... existing code ... -->
+      level: 1,
+      difficulty: "medium",
+      score: 0,
+      hints: 3,
+      rootWord: "",
+      wheelLetters: [],
+      rows: 0,
+      cols: 0,
+      targetWords: [],
+      revealedCells: {},
+      bonusWords: [],
+      bonusProgress: 0,
+      usedRoots: []
+    };
+
+    function saveGameState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+      } catch (e) {
+        console.warn("Unable to save progress locally:", e);
+      }
+    }
+
+    function loadGameState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.targetWords) && parsed.targetWords.length > 0 && Array.isArray(parsed.wheelLetters) && parsed.wheelLetters.length > 0) {
+          gameState = {
+            ...gameState,
+            ...parsed
+          };
+          return true;
+        }
+      } catch (e) {
+        console.warn("Failed to parse saved state:", e);
+      }
+      return false;
+    }
+
+    // Synchronous offline puzzle builder so a valid board is always guaranteed
+    function buildOfflinePuzzleSync(difficulty) {
+      const cfg = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.medium;
+      const poolList = ROOT_POOLS[difficulty] || ROOT_POOLS.medium;
+
+      let availableRoots = poolList.filter(r => !gameState.usedRoots.includes(r));
+      if (availableRoots.length === 0) {
+        gameState.usedRoots = [];
+        availableRoots = [...poolList];
+      }
+
+      let bestPuzzle = null;
+      let chosenRoot = availableRoots[Math.floor(Math.random() * availableRoots.length)];
+
+      for (let attempt = 0; attempt < 15; attempt++) {
+        const candidateRoot = availableRoots[Math.floor(Math.random() * availableRoots.length)];
+        const subwords = getValidSubwordsOffline(candidateRoot);
+        if (subwords.length >= cfg.minWords) {
+          const targetWordCount = Math.min(
+            subwords.length,
+            Math.floor(Math.random() * (cfg.maxWords - cfg.minWords + 1)) + cfg.minWords
+          );
+          const layout = buildCrosswordLayout(subwords, targetWordCount);
+          if (layout.words.length >= Math.min(4, cfg.minWords)) {
+            bestPuzzle = layout;
+            chosenRoot = candidateRoot;
+            break;
+          }
+        }
+      }
+
+      if (!bestPuzzle) {
+        chosenRoot = "TRACE";
+        const fallbackSubwords = getValidSubwordsOffline(chosenRoot);
+        bestPuzzle = buildCrosswordLayout(fallbackSubwords, Math.min(6, fallbackSubwords.length));
+      }
+
+      return { rootWord: chosenRoot, layout: bestPuzzle };
+    }
+
+    async function generateNewPuzzle(difficulty = gameState.difficulty, incrementLevel = false) {
+      const cfg = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.medium;
+
+      const newGameBtn = document.getElementById("newGameBtn");
+      const newGameIcon = document.getElementById("newGameIcon");
+      const newGameLabel = document.getElementById("newGameLabel");
+      if (newGameBtn) newGameBtn.disabled = true;
+      if (newGameIcon) newGameIcon.className = "fa-solid fa-spinner fa-spin";
+      if (newGameLabel) newGameLabel.textContent = "Fetching...";
+
+      let bestPuzzle = null;
+      let chosenRoot = "";
+
+      try {
+        if (isInternetAvailable()) {
+          const liveCandidate = await fetchLivePuzzleCandidate(difficulty);
+          if (liveCandidate && liveCandidate.subwords.length >= cfg.minWords) {
+            const targetWordCount = Math.min(
+              liveCandidate.subwords.length,
+              Math.floor(Math.random() * (cfg.maxWords - cfg.minWords + 1)) + cfg.minWords
+            );
+            const layout = buildCrosswordLayout(liveCandidate.subwords, targetWordCount);
+            if (layout.words.length >= Math.min(4, cfg.minWords)) {
+              bestPuzzle = layout;
+              chosenRoot = liveCandidate.rootWord;
+            }
+          }
+        }
+
+        if (!bestPuzzle) {
+          const offlineResult = buildOfflinePuzzleSync(difficulty);
+          bestPuzzle = offlineResult.layout;
+          chosenRoot = offlineResult.rootWord;
+        }
+      } catch (err) {
+        const offlineResult = buildOfflinePuzzleSync(difficulty);
+        bestPuzzle = offlineResult.layout;
+        chosenRoot = offlineResult.rootWord;
+      } finally {
+        if (newGameBtn) newGameBtn.disabled = false;
+        if (newGameIcon) newGameIcon.className = "fa-solid fa-wand-magic-sparkles";
+        if (newGameLabel) newGameLabel.textContent = "New Game";
+      }
+
+      if (incrementLevel) {
+        gameState.level += 1;
+      }
+      gameState.difficulty = difficulty;
+      gameState.rootWord = chosenRoot;
+      gameState.wheelLetters = shuffleArray(chosenRoot.split(""));
+      gameState.rows = bestPuzzle.rows;
+      gameState.cols = bestPuzzle.cols;
+      gameState.targetWords = bestPuzzle.words;
+      gameState.revealedCells = {};
+      gameState.bonusWords = [];
+      gameState.usedRoots.push(chosenRoot);
+
+      saveGameState();
+      renderAll();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 6. UI RENDERING (GRID, WHEEL, STATS, MODALS)
+    // ----------------------------------------------------------------------------
+    const gridEl = document.getElementById("crosswordGrid");
+    const wheelEl = document.getElementById("letterWheel");
+    const wheelNodesLayer = document.getElementById("wheelNodesLayer");
+    const wheelLineEl = document.getElementById("wheelLine");
+    const wordPreviewBanner = document.getElementById("wordPreviewBanner");
+    const wordPreviewText = document.getElementById("wordPreviewText");
+    const feedbackToast = document.getElementById("feedbackToast");
+
+    function computeResponsiveCellSize() {
+      const cols = Math.max(gameState.cols, 4);
+      const rows = Math.max(gameState.rows, 4);
+      const isDesktop = window.innerWidth >= 1024;
+      const maxBoardWidth = isDesktop ? Math.min(540, window.innerWidth * 0.52) : Math.min(440, window.innerWidth - 36);
+      const maxBoardHeight = isDesktop ? window.innerHeight * 0.62 : window.innerHeight * 0.36;
+
+      const sizeByWidth = Math.floor((maxBoardWidth - 28 - (cols - 1) * 5) / cols);
+      const sizeByHeight = Math.floor((maxBoardHeight - 28 - (rows - 1) * 5) / rows);
+      const rawSize = Math.min(sizeByWidth, sizeByHeight);
+      return Math.max(28, Math.min(48, rawSize));
+    }
+
+    function renderGrid(animatedCells = new Set(), animClass = "anim-pop") {
+      if (!gridEl) return;
+      const cellSize = computeResponsiveCellSize();
+      gridEl.style.setProperty("--cell-size", `${cellSize}px`);
+      gridEl.style.gridTemplateColumns = `repeat(${gameState.cols}, ${cellSize}px)`;
+      gridEl.style.gridTemplateRows = `repeat(${gameState.rows}, ${cellSize}px)`;
+
+      const activeMap = new Map();
+      for (const item of gameState.targetWords) {
+        for (let i = 0; i < item.word.length; i++) {
+          const r = item.dir === "H" ? item.row : item.row + i;
+          const c = item.dir === "H" ? item.col + i : item.col;
+          const k = `${r},${c}`;
+          activeMap.set(k, {
+            letter: item.word[i],
+            found: item.found
+          });
+        }
+      }
+
+      gridEl.innerHTML = "";
+      for (let r = 0; r < gameState.rows; r++) {
+        for (let c = 0; c < gameState.cols; c++) {
+          const k = `${r},${c}`;
+          const cellData = activeMap.get(k);
+          const div = document.createElement("div");
+          div.dataset.coord = k;
+
+          if (!cellData) {
+            div.className = "cw-cell empty-void";
+          } else {
+            const revealType = gameState.revealedCells[k];
+            const isRevealed = Boolean(revealType) || cellData.found;
+
+            if (isRevealed) {
+              const isHintOnly = revealType === "hint" && !cellData.found;
+              div.className = `cw-cell ${isHintOnly ? "hint-revealed" : "revealed"}`;
+              if (animatedCells.has(k)) {
+                div.classList.add(animClass);
+              }
+              div.textContent = cellData.letter;
+            } else {
+              div.className = "cw-cell unrevealed";
+            }
+          }
+          gridEl.appendChild(div);
+        }
+      }
+    }
+
+    function renderWordLengthPills() {
+      const container = document.getElementById("wordLengthHints");
+      if (!container) return;
+      container.innerHTML = "";
+      const sorted = [...gameState.targetWords].sort((a, b) => a.word.length - b.word.length || a.word.localeCompare(b.word));
+
+      for (const item of sorted) {
+        const pill = document.createElement("span");
+        if (item.found) {
+          pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300";
+          pill.textContent = item.word;
+        } else {
+          pill.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/75 text-stone-500 border border-stone-200";
+          pill.textContent = `${item.word.length} letters`;
+        }
+        container.appendChild(pill);
+      }
+    }
+
+    let wheelNodeElements = [];
+
+    function renderWheel() {
+      if (!wheelEl || !wheelNodesLayer) return;
+      wheelNodesLayer.innerHTML = "";
+      wheelNodeElements = [];
+
+      const letters = gameState.wheelLetters;
+      const count = letters.length;
+      if (count === 0) return;
+
+      const wheelSize = wheelEl.offsetWidth || 248;
+      const center = wheelSize / 2;
+      const radius = wheelSize * 0.34;
+
+      letters.forEach((char, idx) => {
+        const angle = (idx / count) * (Math.PI * 2) - Math.PI / 2;
+        const x = center + radius * Math.cos(angle);
+        const y = center + radius * Math.sin(angle);
+
+        const node = document.createElement("div");
+        node.className = "wheel-node";
+        node.textContent = char;
+        node.dataset.index = idx;
+        node.dataset.char = char;
+        node.style.left = `${x}px`;
+        node.style.top = `${y}px`;
+
+        wheelNodesLayer.appendChild(node);
+        wheelNodeElements.push({ el: node, index: idx, char, x, y });
+      });
+    }
+
+    function updateStatsUI() {
+      document.getElementById("levelBadge").textContent = `Level ${gameState.level}`;
+      document.getElementById("difficultySelect").value = gameState.difficulty;
+      document.getElementById("scoreDisplay").textContent = gameState.score;
+
+      const foundCount = gameState.targetWords.filter(w => w.found).length;
+      const totalCount = gameState.targetWords.length;
+      document.getElementById("progressDisplay").textContent = `${foundCount} / ${totalCount}`;
+
+      document.getElementById("hintCountDisplay").textContent = gameState.hints;
+      document.getElementById("hintBtn").disabled = gameState.hints <= 0;
+
+      document.getElementById("bonusCountDisplay").textContent = gameState.bonusWords.length;
+      document.getElementById("bonusProgressText").textContent = `${gameState.bonusProgress} / 3`;
+
+      const bonusListEl = document.getElementById("bonusWordsList");
+      if (gameState.bonusWords.length === 0) {
+        bonusListEl.innerHTML = `<span class="text-xs text-stone-400 italic">No bonus words discovered in this puzzle yet.</span>`;
+      } else {
+        bonusListEl.innerHTML = gameState.bonusWords
+          .map(w => `<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-xs border border-amber-300">${w}</span>`)
+          .join("");
+      }
+    }
+
+    function renderAll() {
+      updateDictionaryStatusUI();
+      renderGrid();
+      renderWordLengthPills();
+      renderWheel();
+      updateStatsUI();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 7. INTERACTIVE WHEEL DRAG, TAP & KEYBOARD CONTROLLER
+    // ----------------------------------------------------------------------------
+    let isDragging = false;
+    let selectedIndices = [];
+    let pointerPos = null;
+
+    function updateSelectionVisuals() {
+      wheelNodeElements.forEach(item => {
+        if (selectedIndices.includes(item.index)) {
+          item.el.classList.add("selected");
+        } else {
+          item.el.classList.remove("selected");
+        }
+      });
+
+      const currentWord = selectedIndices.map(i => gameState.wheelLetters[i]).join("");
+      if (currentWord.length > 0) {
+        wordPreviewText.textContent = currentWord;
+        wordPreviewBanner.classList.remove("opacity-0", "scale-95");
+        wordPreviewBanner.classList.add("opacity-100", "scale-100");
+      } else {
+        wordPreviewText.textContent = "";
+        wordPreviewBanner.classList.add("opacity-0", "scale-95");
+        wordPreviewBanner.classList.remove("opacity-100", "scale-100");
+      }
+
+      const points = selectedIndices.map(i => {
+        const node = wheelNodeElements[i];
+        return node ? `${node.x},${node.y}` : "";
+      }).filter(Boolean);
+
+      if (isDragging && pointerPos && points.length > 0) {
+        points.push(`${pointerPos.x},${pointerPos.y}`);
+      }
+      wheelLineEl.setAttribute("points", points.join(" "));
+    }
+
+    function clearSelection() {
+      isDragging = false;
+      selectedIndices = [];
+      pointerPos = null;
+      updateSelectionVisuals();
+    }
+
+    function getRelativeWheelCoords(clientX, clientY) {
+      const rect = wheelEl.getBoundingClientRect();
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function findNodeAtPoint(x, y, hitRadius = 32) {
+      for (const node of wheelNodeElements) {
+        const dx = x - node.x;
+        const dy = y - node.y;
+        if (Math.hypot(dx, dy) <= hitRadius) {
+          return node;
+        }
+      }
+      return null;
+    }
+
+    function handleWheelPointerDown(clientX, clientY) {
+      const pos = getRelativeWheelCoords(clientX, clientY);
+      const hitNode = findNodeAtPoint(pos.x, pos.y, 34);
+      if (!hitNode) return;
+
+      isDragging = true;
+      pointerPos = pos;
+
+      if (selectedIndices.length === 1 && selectedIndices[0] === hitNode.index) {
+        return;
+      }
+
+      if (!selectedIndices.includes(hitNode.index)) {
+        selectedIndices.push(hitNode.index);
+      }
+      updateSelectionVisuals();
+    }
+
+    function handleWheelPointerMove(clientX, clientY) {
+      if (!isDragging) return;
+      const pos = getRelativeWheelCoords(clientX, clientY);
+      pointerPos = pos;
+
+      const hitNode = findNodeAtPoint(pos.x, pos.y, 28);
+      if (hitNode) {
+        const alreadyIdx = selectedIndices.indexOf(hitNode.index);
+        if (alreadyIdx === -1) {
+          selectedIndices.push(hitNode.index);
+        } else if (selectedIndices.length >= 2 && selectedIndices[selectedIndices.length - 2] === hitNode.index) {
+          selectedIndices.pop();
+        }
+      }
+      updateSelectionVisuals();
+    }
+
+    function handleWheelPointerUp() {
+      if (!isDragging) return;
+      isDragging = false;
+      pointerPos = null;
+      updateSelectionVisuals();
+
+      if (selectedIndices.length >= 2) {
+        const formedWord = selectedIndices.map(i => gameState.wheelLetters[i]).join("");
+        submitWordAttempt(formedWord);
+        clearSelection();
+      } else if (selectedIndices.length === 1) {
+        updateSelectionVisuals();
+      }
+    }
+
+    wheelEl.addEventListener("mousedown", e => {
+      e.preventDefault();
+      handleWheelPointerDown(e.clientX, e.clientY);
+    });
+    window.addEventListener("mousemove", e => {
+      if (isDragging) handleWheelPointerMove(e.clientX, e.clientY);
+    });
+    window.addEventListener("mouseup", () => {
+      if (isDragging) handleWheelPointerUp();
+    });
+
+    wheelEl.addEventListener("touchstart", e => {
+      if (e.touches.length > 0) {
+        e.preventDefault();
+        const t = e.touches[0];
+        handleWheelPointerDown(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    wheelEl.addEventListener("touchmove", e => {
+      if (isDragging && e.touches.length > 0) {
+        e.preventDefault();
+        const t = e.touches[0];
+        handleWheelPointerMove(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    wheelEl.addEventListener("touchend", e => {
+      if (isDragging) {
+        e.preventDefault();
+        handleWheelPointerUp();
+      }
+    }, { passive: false });
+
+    document.addEventListener("click", e => {
+      if (!wheelEl.contains(e.target) && selectedIndices.length === 1 && !isDragging) {
+        clearSelection();
+      }
+    });
+
+    window.addEventListener("keydown", e => {
+      if (!document.getElementById("levelCompleteModal").classList.contains("hidden") ||
+          !document.getElementById("helpModal").classList.contains("hidden") ||
+          !document.getElementById("bonusWordsModal").classList.contains("hidden") ||
+          !document.getElementById("confirmNewModal").classList.contains("hidden")) {
+        return;
+      }
+
+      const key = e.key.toUpperCase();
+      if (/^[A-Z]$/.test(key)) {
+        const availableIdx = gameState.wheelLetters.findIndex(
+          (ch, idx) => ch === key && !selectedIndices.includes(idx)
+        );
+        if (availableIdx !== -1) {
+          selectedIndices.push(availableIdx);
+          updateSelectionVisuals();
+        }
+      } else if (e.key === "Backspace") {
+        if (selectedIndices.length > 0) {
+          selectedIndices.pop();
+          updateSelectionVisuals();
+        }
+      } else if (e.key === "Enter") {
+        if (selectedIndices.length >= 2) {
+          const formedWord = selectedIndices.map(i => gameState.wheelLetters[i]).join("");
+          submitWordAttempt(formedWord);
+          clearSelection();
+        }
+      } else if (e.key === "Escape") {
+        clearSelection();
+      }
+    });
+
     // ----------------------------------------------------------------------------
     // 8. WORD SUBMISSION, HINTS & LEVEL COMPLETION LOGIC
     // ----------------------------------------------------------------------------
@@ -751,198 +1582,323 @@
     let isValidatingWord = false;
 
     function showFeedback(message, type = "info") {
+      clearTimeout(toastTimeout);
+      feedbackToast.textContent = message;
+
       const styles = {
         success: "bg-emerald-500 text-white",
         bonus: "bg-amber-500 text-white",
-        already: "bg-sky-500 text-white",
-        info: "bg-indigo-500 text-white",
-        error: "bg-stone-700 text-white"
+        warning: "bg-stone-700 text-white",
+        error: "bg-rose-500 text-white",
+        info: "bg-sky-600 text-white"
       };
 
-      els.feedbackToast.className = `px-3.5 py-1 rounded-full text-xs font-bold shadow-md transition-all duration-200 opacity-100 ${styles[type] || styles.error}`;
-      els.feedbackToast.textContent = message;
-
-      clearTimeout(toastTimeout);
+      feedbackToast.className = `transition-all duration-200 px-3.5 py-1 rounded-full text-xs font-bold shadow-md opacity-100 ${styles[type] || styles.info}`;
       toastTimeout = setTimeout(() => {
-        els.feedbackToast.classList.remove("opacity-100");
-        els.feedbackToast.classList.add("opacity-0");
-      }, 2200);
+        feedbackToast.classList.remove("opacity-100");
+        feedbackToast.classList.add("opacity-0");
+      }, 2100);
     }
 
     function triggerShakeBanner() {
-      els.wordPreviewBanner.classList.remove("anim-shake");
-      void els.wordPreviewBanner.offsetWidth;
-      els.wordPreviewBanner.classList.add("anim-shake");
+      wordPreviewBanner.classList.remove("anim-shake");
+      void wordPreviewBanner.offsetWidth;
+      wordPreviewBanner.classList.add("anim-shake");
     }
 
-    function highlightExistingWordOnGrid(wordObj) {
-      if (!wordObj) return;
-      for (let i = 0; i < wordObj.word.length; i++) {
-        const r = wordObj.dir === "H" ? wordObj.row : wordObj.row + i;
-        const c = wordObj.dir === "H" ? wordObj.col + i : wordObj.col;
-        const cell = els.crosswordGrid.querySelector(`[data-coord="${r},${c}"]`);
-        if (cell) {
-          cell.classList.remove("anim-already-found");
-          void cell.offsetWidth;
-          cell.classList.add("anim-already-found");
+    function highlightExistingWordOnGrid(targetItem) {
+      for (let i = 0; i < targetItem.word.length; i++) {
+        const r = targetItem.dir === "H" ? targetItem.row : targetItem.row + i;
+        const c = targetItem.dir === "H" ? targetItem.col + i : targetItem.col;
+        const cellEl = gridEl.querySelector(`[data-coord="${r},${c}"]`);
+        if (cellEl) {
+          cellEl.classList.remove("anim-already-found");
+          void cellEl.offsetWidth;
+          cellEl.classList.add("anim-already-found");
         }
       }
     }
 
-    async function submitWordAttempt(rawWord) {
+    async function submitWordAttempt(word) {
       if (isValidatingWord) return;
-      const word = String(rawWord || "").trim().toUpperCase();
-      if (word.length < 3) {
-        showFeedback("Words must be at least 3 letters", "error");
+      const clean = (word || "").trim().toUpperCase();
+      if (clean.length < 3) {
+        showFeedback("Words must be at least 3 letters!", "warning");
         triggerShakeBanner();
         return;
       }
 
-      // Verify word uses only available letters on the wheel
-      if (!canFormWord(word, gameState.wheelLetters)) {
-        showFeedback("Use only letters from the wheel", "error");
+      const poolCounts = getLetterCounts(gameState.rootWord);
+      if (!canFormFromPool(clean, poolCounts)) {
+        showFeedback("Use only letters from the wheel!", "error");
         triggerShakeBanner();
         return;
       }
 
-      // Check if word is part of the crossword grid
-      const targetObj = gameState.placedWords.find(w => w.word === word);
-      if (targetObj) {
-        if (gameState.foundWords.includes(word)) {
-          showFeedback(`"${word}" is already solved!`, "already");
-          highlightExistingWordOnGrid(targetObj);
+      const targetMatch = gameState.targetWords.find(t => t.word === clean);
+      if (targetMatch) {
+        if (targetMatch.found) {
+          showFeedback(`"${clean}" already solved!`, "warning");
+          highlightExistingWordOnGrid(targetMatch);
           return;
         }
 
-        // Reveal all cells belonging to this word
-        gameState.foundWords.push(word);
-        let newlyRevealedCount = 0;
-        for (let i = 0; i < targetObj.word.length; i++) {
-          const r = targetObj.dir === "H" ? targetObj.row : targetObj.row + i;
-          const c = targetObj.dir === "H" ? targetObj.col + i : targetObj.col;
-          const key = `${r},${c}`;
-          if (!gameState.revealedCells[key]) {
-            gameState.revealedCells[key] = "solved";
-            newlyRevealedCount++;
-          }
+        targetMatch.found = true;
+        const newlyAnimated = new Set();
+        for (let i = 0; i < targetMatch.word.length; i++) {
+          const r = targetMatch.dir === "H" ? targetMatch.row : targetMatch.row + i;
+          const c = targetMatch.dir === "H" ? targetMatch.col + i : targetMatch.col;
+          const k = `${r},${c}`;
+          gameState.revealedCells[k] = "word";
+          newlyAnimated.add(k);
         }
 
-        // Also mark any other grid words whose letters are now 100% revealed
-        syncAutoCompletedWords();
+        const earnedPts = clean.length * 15;
+        gameState.score += earnedPts;
 
-        const pointsEarned = word.length * 15 + newlyRevealedCount * 5;
-        gameState.score += pointsEarned;
+        showFeedback(`Awesome! +${earnedPts} pts`, "success");
         saveGameState();
-
-        renderCrosswordGrid(word);
-        renderWordLengthHints();
+        renderGrid(newlyAnimated, "anim-pop");
+        renderWordLengthPills();
         updateStatsUI();
-        showFeedback(`+${pointsEarned} pts! Found "${word}"`, "success");
-
         checkLevelCompletion();
         return;
       }
 
-      // Check if already collected as a bonus word
-      if (gameState.bonusWords.includes(word)) {
-        showFeedback(`"${word}" already in Bonus Words!`, "already");
+      if (gameState.bonusWords.includes(clean)) {
+        showFeedback(`"${clean}" already in Bonus Words!`, "warning");
         return;
       }
 
-      // Validate against Hybrid Offline + Online Live Dictionary
       isValidatingWord = true;
-      if (els.wordCheckingSpinner) {
-        els.wordCheckingSpinner.classList.remove("hidden");
-        els.wordPreviewBanner.classList.remove("opacity-0", "scale-95");
-        els.wordPreviewBanner.classList.add("opacity-100", "scale-100");
-        els.wordPreviewText.textContent = word;
-      }
-
-      let valid = false;
       try {
-        valid = await isValidWord(word);
+        const valid = await isValidWord(clean);
+        if (valid) {
+          gameState.bonusWords.push(clean);
+          gameState.bonusProgress += 1;
+          gameState.score += clean.length * 5;
+
+          if (gameState.bonusProgress >= 3) {
+            gameState.bonusProgress = 0;
+            gameState.hints += 1;
+            showFeedback(`Bonus "${clean}"! +1 Hint Earned!`, "bonus");
+          } else {
+            showFeedback(`Bonus Word "${clean}"! (${gameState.bonusProgress}/3)`, "bonus");
+          }
+
+          saveGameState();
+          updateStatsUI();
+        } else {
+          showFeedback(`"${clean}" is not in dictionary`, "error");
+          triggerShakeBanner();
+        }
       } finally {
         isValidatingWord = false;
-        if (els.wordCheckingSpinner) {
-          els.wordCheckingSpinner.classList.add("hidden");
-        }
-        clearSelection();
-      }
-
-      if (valid) {
-        gameState.bonusWords.push(word);
-        gameState.totalBonusCounter = (gameState.totalBonusCounter || 0) + 1;
-        const bonusPts = word.length * 10;
-        gameState.score += bonusPts;
-
-        let msg = `Bonus Word! +${bonusPts} pts`;
-        if (gameState.totalBonusCounter % 3 === 0) {
-          gameState.hints += 1;
-          msg = `3 Bonus Words! +1 Free Hint Awarded!`;
-        }
-
-        saveGameState();
-        updateStatsUI();
-        showFeedback(msg, "bonus");
-      } else {
-        showFeedback(`"${word}" is not in the dictionary`, "error");
-        triggerShakeBanner();
       }
     }
 
-    async function submitWordAttempt(rawWord) {
-      if (isValidatingWord) return;
-      const word = String(rawWord || "").trim().toUpperCase();
-      if (word.length < 3) {
-        showFeedback("Words must be at least 3 letters", "error");
-        triggerShakeBanner();
+    function useHint() {
+      if (gameState.hints <= 0) {
+        showFeedback("No hints left! Solve a puzzle or find 3 bonus words.", "warning");
         return;
       }
-// ... existing code ... -->
-    // ----------------------------------------------------------------------------
-    // 9. UI BUTTON & MODAL EVENT WIRING
-    // ----------------------------------------------------------------------------
-    document.getElementById("shuffleBtn").addEventListener("click", shuffleWheel);
-    document.getElementById("hintBtn").addEventListener("click", useHint);
 
-    // Difficulty change generates a fresh puzzle at the chosen complexity
-    els.difficultySelect.addEventListener("change", async (e) => {
-      const newDiff = e.target.value;
-      await generateNewPuzzle(newDiff, false);
-      showFeedback(`Switched to ${DIFFICULTY_CONFIG[newDiff].label} mode`, "info");
+      const unrevealedCoords = [];
+      for (const item of gameState.targetWords) {
+        if (item.found) continue;
+        for (let i = 0; i < item.word.length; i++) {
+          const r = item.dir === "H" ? item.row : item.row + i;
+          const c = item.dir === "H" ? item.col + i : item.col;
+          const k = `${r},${c}`;
+          if (!gameState.revealedCells[k]) {
+            unrevealedCoords.push(k);
+          }
+        }
+      }
+
+      if (unrevealedCoords.length === 0) {
+        showFeedback("All letters are already revealed!", "info");
+        return;
+      }
+
+      const randomCoord = unrevealedCoords[Math.floor(Math.random() * unrevealedCoords.length)];
+      gameState.revealedCells[randomCoord] = "hint";
+      gameState.hints -= 1;
+
+      const animatedSet = new Set([randomCoord]);
+
+      for (const item of gameState.targetWords) {
+        if (item.found) continue;
+        let allCellsFilled = true;
+        for (let i = 0; i < item.word.length; i++) {
+          const r = item.dir === "H" ? item.row : item.row + i;
+          const c = item.dir === "H" ? item.col + i : item.col;
+          const k = `${r},${c}`;
+          if (!gameState.revealedCells[k]) {
+            allCellsFilled = false;
+            break;
+          }
+        }
+        if (allCellsFilled) {
+          item.found = true;
+          for (let i = 0; i < item.word.length; i++) {
+            const r = item.dir === "H" ? item.row : item.row + i;
+            const c = item.dir === "H" ? item.col + i : item.col;
+            const k = `${r},${c}`;
+            gameState.revealedCells[k] = "word";
+            animatedSet.add(k);
+          }
+        }
+      }
+
+      showFeedback("Hint used! 1 letter revealed.", "info");
+      saveGameState();
+      renderGrid(animatedSet, "anim-hint");
+      renderWordLengthPills();
+      updateStatsUI();
+      checkLevelCompletion();
+    }
+
+    function checkLevelCompletion() {
+      const allSolved = gameState.targetWords.length > 0 && gameState.targetWords.every(w => w.found);
+      if (!allSolved) return;
+
+      gameState.hints += 1;
+      gameState.score += 50;
+      saveGameState();
+      updateStatsUI();
+
+      launchConfetti();
+
+      setTimeout(() => {
+        document.getElementById("completeSubtitle").textContent =
+          `You completed Level ${gameState.level} (${DIFFICULTY_CONFIG[gameState.difficulty].label})!`;
+        document.getElementById("modalWordsCount").textContent = gameState.targetWords.length;
+        document.getElementById("modalBonusCount").textContent = gameState.bonusWords.length;
+        document.getElementById("modalHintsCount").textContent = gameState.hints;
+
+        const modal = document.getElementById("levelCompleteModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }, 650);
+    }
+
+    function launchConfetti() {
+      const colors = ["#f59e0b", "#10b981", "#f97316", "#3b82f6", "#ec4899"];
+      for (let i = 0; i < 45; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+        piece.style.animationDuration = `${1.4 + Math.random() * 1.4}s`;
+        piece.style.animationDelay = `${Math.random() * 0.25}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3200);
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 9. EVENT LISTENERS & INITIALIZATION
+    // ----------------------------------------------------------------------------
+    document.getElementById("shuffleBtn").addEventListener("click", () => {
+      clearSelection();
+      gameState.wheelLetters = shuffleArray(gameState.wheelLetters);
+      saveGameState();
+      renderWheel();
     });
 
-    // New Game button
-    document.getElementById("newGameBtn").addEventListener("click", async () => {
-      const hasProgress = Object.keys(gameState.revealedCells).length > 0 && !gameState.completed;
-      if (hasProgress) {
-        els.confirmNewModal.classList.remove("hidden");
-        els.confirmNewModal.classList.add("flex");
+    document.getElementById("hintBtn").addEventListener("click", useHint);
+
+    document.getElementById("newGameBtn").addEventListener("click", () => {
+      const anyProgress = gameState.targetWords.some(w => w.found) || Object.keys(gameState.revealedCells).length > 0;
+      const allDone = gameState.targetWords.every(w => w.found);
+      if (anyProgress && !allDone) {
+        const modal = document.getElementById("confirmNewModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
       } else {
-        await generateNewPuzzle(gameState.difficulty, false);
-        showFeedback("Fresh puzzle generated!", "success");
+        generateNewPuzzle(gameState.difficulty, false);
       }
     });
 
     document.getElementById("cancelNewGameBtn").addEventListener("click", () => {
-      els.confirmNewModal.classList.add("hidden");
-      els.confirmNewModal.classList.remove("flex");
+      const modal = document.getElementById("confirmNewModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
     });
 
-    document.getElementById("confirmNewGameBtn").addEventListener("click", async () => {
-      els.confirmNewModal.classList.add("hidden");
-      els.confirmNewModal.classList.remove("flex");
-      await generateNewPuzzle(gameState.difficulty, false);
-      showFeedback("Fresh puzzle generated!", "success");
+    document.getElementById("confirmNewGameBtn").addEventListener("click", () => {
+      const modal = document.getElementById("confirmNewModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      generateNewPuzzle(gameState.difficulty, false);
     });
 
-    // Next Puzzle button inside Level Complete Modal
-    document.getElementById("nextPuzzleBtn").addEventListener("click", async () => {
-      els.levelCompleteModal.classList.add("hidden");
-      els.levelCompleteModal.classList.remove("flex");
-      await generateNewPuzzle(gameState.difficulty, true);
+    document.getElementById("difficultySelect").addEventListener("change", e => {
+      const selectedDiff = e.target.value;
+      generateNewPuzzle(selectedDiff, false);
     });
 
-    // Bonus Words Modal
+    document.getElementById("nextPuzzleBtn").addEventListener("click", () => {
+      const modal = document.getElementById("levelCompleteModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      generateNewPuzzle(gameState.difficulty, true);
+    });
+
     document.getElementById("bonusModalBtn").addEventListener("click", () => {
-// ... existing code ... -->
+      const modal = document.getElementById("bonusWordsModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+
+    document.getElementById("closeBonusModalBtn").addEventListener("click", () => {
+      const modal = document.getElementById("bonusWordsModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    });
+
+    document.getElementById("helpBtn").addEventListener("click", () => {
+      const modal = document.getElementById("helpModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+
+    const closeHelp = () => {
+      const modal = document.getElementById("helpModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+    document.getElementById("closeHelpModalBtn").addEventListener("click", closeHelp);
+    document.getElementById("gotItBtn").addEventListener("click", closeHelp);
+
+    window.addEventListener("resize", () => {
+      renderGrid();
+      renderWheel();
+      updateSelectionVisuals();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadLiveDictCache();
+      updateDictionaryStatusUI();
+      const restored = loadGameState();
+      if (restored) {
+        renderAll();
+      } else {
+        // Render an instant offline puzzle immediately so the UI is never empty,
+        // then upgrade seamlessly with a live puzzle if online.
+        const initialOffline = buildOfflinePuzzleSync(gameState.difficulty);
+        gameState.rootWord = initialOffline.rootWord;
+        gameState.wheelLetters = shuffleArray(initialOffline.rootWord.split(""));
+        gameState.rows = initialOffline.layout.rows;
+        gameState.cols = initialOffline.layout.cols;
+        gameState.targetWords = initialOffline.layout.words;
+        gameState.usedRoots.push(initialOffline.rootWord);
+        saveGameState();
+        renderAll();
+      }
+    });
+  </script>
+</body>
+</html>
