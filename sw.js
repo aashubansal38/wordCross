@@ -5,7 +5,7 @@
  * - Automatically cleans up outdated caches whenever CACHE_NAME is bumped.
  */
 
-const CACHE_NAME = 'wordcross-pwa-2026.12.23.01';
+const CACHE_NAME = 'wordcross-pwa-2026.12.23.02';
 const CORE_ASSETS = [
   './',
   './index.html',
