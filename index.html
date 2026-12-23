@@ -2060,8 +2060,9 @@
     // ----------------------------------------------------------------------------
     const MP_NAME_STORAGE_KEY = "wordcross_mp_name_v1";
     const MP_MQTT_BROKERS = [
-      "wss://broker.emqx.io:8084/mqtt",
-      "wss://broker.hivemq.com:8884/mqtt"
+      { tag: "E", name: "EMQX", url: "wss://broker.emqx.io:8084/mqtt" },
+      { tag: "H", name: "HiveMQ", url: "wss://broker.hivemq.com:8884/mqtt" },
+      { tag: "C", name: "Eclipse-443", url: "wss://mqtt.eclipseprojects.io:443/mqtt" }
     ];
     let soloStateBackup = null;
     let mpSession = {
@@ -2081,6 +2082,7 @@
       status: "idle",  // "idle" | "waiting" | "playing" | "finished"
       mqttClient: null,
       joinTimeout: null,
+      joinRetryTimer: null,
       joinSent: false,
       unsubscribeCloud: null
     };
@@ -2099,17 +2101,18 @@
       } catch (e) {}
     }
 
-    function generateRoomCode() {
+    function generateRoomCode(prefixTag = "") {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let code = "";
-      for (let i = 0; i < 6; i++) {
+      const randomLen = prefixTag ? 5 : 6;
+      let code = prefixTag;
+      for (let i = 0; i < randomLen; i++) {
         code += chars[Math.floor(Math.random() * chars.length)];
       }
       return code;
     }
 
     function getMpTopics(roomCode) {
-      const base = `wordcross/live/v2/${roomCode}`;
+      const base = `wordcross/live/v3/${roomCode}`;
       return {
         state: `${base}/state`,
         action: `${base}/action`
@@ -2169,6 +2172,10 @@
       if (mpSession.joinTimeout) {
         clearTimeout(mpSession.joinTimeout);
         mpSession.joinTimeout = null;
+      }
+      if (mpSession.joinRetryTimer) {
+        clearInterval(mpSession.joinRetryTimer);
+        mpSession.joinRetryTimer = null;
       }
       if (mpSession.unsubscribeCloud) {
         try { mpSession.unsubscribeCloud(); } catch (e) {}
@@ -2298,6 +2305,10 @@
         clearTimeout(mpSession.joinTimeout);
         mpSession.joinTimeout = null;
       }
+      if (mpSession.joinRetryTimer) {
+        clearInterval(mpSession.joinRetryTimer);
+        mpSession.joinRetryTimer = null;
+      }
       const lobbyModal = document.getElementById("multiplayerLobbyModal");
       if (lobbyModal) {
         lobbyModal.classList.add("hidden");
@@ -2383,6 +2394,7 @@
       if (action.type === "join" && mpSession.role === "p1") {
         mpSession.p2Name = (action.name || "Player 2").slice(0, 16);
         mpSession.status = "playing";
+        // Broadcast authoritative state immediately so Player 2 receives it even if broker drops retain flags
         publishAuthoritativeMpState({ type: "start", by: "p1", ts: Date.now() });
         if (activeScreen !== "game") {
           enterLiveMpGameScreen();
@@ -2486,23 +2498,17 @@
       }
     }
 
-    function connectMqttBroker(brokerIndex = 0) {
+    function connectSingleMqttBroker(broker, timeoutMs = 5500) {
       return new Promise((resolve, reject) => {
         if (typeof mqtt === "undefined") {
           reject(new Error("MQTT library unavailable"));
           return;
         }
-        if (brokerIndex >= MP_MQTT_BROKERS.length) {
-          reject(new Error("All live servers unreachable"));
-          return;
-        }
-
-        const url = MP_MQTT_BROKERS[brokerIndex];
         let settled = false;
-        const client = mqtt.connect(url, {
-          clientId: `${mpSession.clientId}_${Math.floor(Math.random() * 9999)}`,
+        const client = mqtt.connect(broker.url, {
+          clientId: `${mpSession.clientId}_${Math.floor(Math.random() * 99999)}`,
           clean: true,
-          connectTimeout: 4500,
+          connectTimeout: timeoutMs,
           reconnectPeriod: 2500
         });
 
@@ -2510,25 +2516,51 @@
           if (!settled) {
             settled = true;
             try { client.end(true); } catch (e) {}
-            connectMqttBroker(brokerIndex + 1).then(resolve).catch(reject);
+            reject(new Error(`Timeout connecting to ${broker.name}`));
           }
-        }, 4800);
+        }, timeoutMs);
 
         client.on("connect", () => {
           if (!settled) {
             settled = true;
             clearTimeout(timer);
-            resolve(client);
+            resolve({ client, broker });
+          } else {
+            try { client.end(true); } catch (e) {}
           }
         });
 
-        client.on("error", () => {
+        client.on("error", (err) => {
           if (!settled) {
             settled = true;
             clearTimeout(timer);
             try { client.end(true); } catch (e) {}
-            connectMqttBroker(brokerIndex + 1).then(resolve).catch(reject);
+            reject(err || new Error(`Error connecting to ${broker.name}`));
           }
+        });
+      });
+    }
+
+    function connectFastestMqttBroker() {
+      return new Promise((resolve, reject) => {
+        let failures = 0;
+        let resolved = false;
+        MP_MQTT_BROKERS.forEach((broker) => {
+          connectSingleMqttBroker(broker, 6000)
+            .then((result) => {
+              if (!resolved) {
+                resolved = true;
+                resolve(result);
+              } else {
+                try { result.client.end(true); } catch (e) {}
+              }
+            })
+            .catch(() => {
+              failures += 1;
+              if (failures >= MP_MQTT_BROKERS.length && !resolved) {
+                reject(new Error("All live servers unreachable"));
+              }
+            });
         });
       });
     }
@@ -2544,7 +2576,6 @@
       saveMpName(myName);
 
       const selectedDiff = document.getElementById("difficultySelect").value || "medium";
-      const roomCode = generateRoomCode();
 
       cleanupMpTransport();
       backupSoloStateIfNeeded();
@@ -2552,7 +2583,7 @@
       const board = buildMpBoardPayload(selectedDiff);
       mpSession.active = true;
       mpSession.role = "p1";
-      mpSession.roomCode = roomCode;
+      mpSession.roomCode = "";
       mpSession.myName = myName;
       mpSession.p1Name = myName;
       mpSession.p2Name = "Waiting...";
@@ -2575,14 +2606,17 @@
 
       document.getElementById("mpLobbyChoiceView").classList.add("hidden");
       document.getElementById("mpWaitingView").classList.remove("hidden");
-      document.getElementById("mpGeneratedCodeDisplay").textContent = roomCode;
+      document.getElementById("mpGeneratedCodeDisplay").textContent = "......";
       document.getElementById("mpWaitingStatusText").textContent = "Connecting to live room server...";
       showMpLobbyMessage("");
 
       // Prefer Cloud Firestore when environment config exists
       if (window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
         try {
+          const roomCode = generateRoomCode();
+          mpSession.roomCode = roomCode;
           mpSession.transport = "cloud";
+          document.getElementById("mpGeneratedCodeDisplay").textContent = roomCode;
           await window.WordCrossCloud.ensureAuth();
           const uid = window.WordCrossCloud.getUserId();
           const uidFooter = document.getElementById("mpUserIdFooter");
@@ -2617,15 +2651,19 @@
         }
       }
 
-      // Reliable MQTT over Secure WebSocket (works on GitHub Pages & all mobile networks)
+      // Connect to fastest reachable WSS broker and encode its server tag in the room code
+      // so Player 2 ALWAYS connects to the exact same broker.
       try {
         mpSession.transport = "mqtt";
-        const client = await connectMqttBroker(0);
+        const { client, broker } = await connectFastestMqttBroker();
         if (!mpSession.active) {
           client.end(true);
           return;
         }
+        const roomCode = generateRoomCode(broker.tag);
+        mpSession.roomCode = roomCode;
         mpSession.mqttClient = client;
+        document.getElementById("mpGeneratedCodeDisplay").textContent = roomCode;
         const topics = getMpTopics(roomCode);
 
         client.subscribe([topics.action], { qos: 1 }, (err) => {
@@ -2732,7 +2770,12 @@
 
       try {
         mpSession.transport = "mqtt";
-        const client = await connectMqttBroker(0);
+        // Match the exact broker encoded in the room code's first character
+        const targetBroker = MP_MQTT_BROKERS.find(b => b.tag === roomCode[0]);
+        const { client } = targetBroker
+          ? await connectSingleMqttBroker(targetBroker, 7000)
+          : await connectFastestMqttBroker();
+
         if (!mpSession.active) {
           client.end(true);
           return;
@@ -2740,18 +2783,34 @@
         mpSession.mqttClient = client;
         const topics = getMpTopics(roomCode);
 
+        const sendJoinHandshake = () => {
+          if (!mpSession.active || activeScreen === "game" || !client.connected) return;
+          client.publish(topics.action, JSON.stringify({
+            type: "join",
+            name: myName,
+            by: "p2",
+            senderId: mpSession.clientId,
+            ts: Date.now()
+          }), { qos: 1 });
+        };
+
         mpSession.joinTimeout = setTimeout(() => {
           if (mpSession.active && activeScreen !== "game") {
-            showMpLobbyMessage(`Room "${roomCode}" not found. Ask Host to create a room first.`, "error");
+            showMpLobbyMessage(`Room "${roomCode}" not found. Make sure Host is waiting on the Room Code screen.`, "error");
             leaveMultiplayerMatch(false);
           }
-        }, 7000);
+        }, 12000);
 
         client.subscribe([topics.state, topics.action], { qos: 1 }, (err) => {
           if (err) {
             showMpLobbyMessage("Could not join live room channel.", "error");
             leaveMultiplayerMatch(false);
+            return;
           }
+          showMpLobbyMessage(`Found server! Joining room ${roomCode}...`, "info");
+          // Actively request to join right away (do not wait for retained messages)
+          sendJoinHandshake();
+          mpSession.joinRetryTimer = setInterval(sendJoinHandshake, 1600);
         });
 
         client.on("message", (topic, messageBuffer) => {
@@ -2761,17 +2820,11 @@
           try {
             const parsed = JSON.parse(raw);
             if (topic === topics.state) {
-              if (!mpSession.joinSent) {
-                mpSession.joinSent = true;
-                client.publish(topics.action, JSON.stringify({
-                  type: "join",
-                  name: myName,
-                  by: "p2",
-                  senderId: mpSession.clientId,
-                  ts: Date.now()
-                }), { qos: 1 });
-              }
               if (activeScreen !== "game") {
+                if (!mpSession.joinSent) {
+                  mpSession.joinSent = true;
+                  sendJoinHandshake();
+                }
                 applyMpRoomSnapshot({ ...parsed, p2Name: myName, status: "playing" });
                 enterLiveMpGameScreen();
                 showFeedback(`Joined ${parsed.p1Name || "Host"}'s match!`, "success");
