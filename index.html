@@ -19,6 +19,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Font Awesome for crisp UI icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- PeerJS for zero-config WebRTC 2-Player Live rooms on static hosts like GitHub Pages -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <style>
     :root {
@@ -113,6 +115,14 @@
       color: #ffffff;
       text-shadow: 0 1px 2px rgba(146, 64, 14, 0.35);
       box-shadow: 0 4px 10px rgba(245, 158, 11, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+
+    .cw-cell.revealed-p2 {
+      background: linear-gradient(145deg, #38bdf8 0%, #0284c7 100%);
+      border: 2px solid #0369a1;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(7, 89, 133, 0.4);
+      box-shadow: 0 4px 10px rgba(2, 132, 199, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.45);
     }
 
     .cw-cell.hint-revealed {
@@ -391,25 +401,25 @@
           <select id="difficultySelect" aria-label="Select Difficulty"
             class="w-full appearance-none bg-stone-50 border-2 border-stone-200 hover:border-orange-300 text-stone-700 font-bold text-xs sm:text-sm rounded-xl pl-3 pr-8 py-2 focus:outline-none focus:border-orange-500 cursor-pointer transition">
             <option value="easy">Easy (3–4 Letters)</option>
-            <option value="medium" selected>Medium (5–6 Letters)</option>
-            <option value="hard">Hard (7–8 Letters)</option>
-          </select>
-          <i class="fa-solid fa-chevron-down text-xs text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-        </div>
-      </div>
-
-      <!-- Primary Action Buttons: Resume & New Game -->
-      <div class="w-full flex flex-col gap-2.5">
-        <button id="resumeGameBtn" class="btn-tactile w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-game text-lg sm:text-xl font-bold shadow-lg flex items-center justify-center gap-2.5">
+      <!-- Primary Action Buttons: Resume, New Solo Game & 2-Player Live -->
+      <div class="w-full flex flex-col gap-2">
+        <button id="resumeGameBtn" class="btn-tactile w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-game text-lg font-bold shadow-lg flex items-center justify-center gap-2.5">
           <i class="fa-solid fa-play"></i>
-          <span>Resume Game</span>
+          <span>Resume Solo</span>
           <span id="resumeBadge" class="text-xs font-sans font-bold bg-white/20 px-2 py-0.5 rounded-full">Level 1</span>
         </button>
 
-        <button id="newGameBtn" class="btn-tactile w-full py-3 px-5 rounded-2xl bg-white/95 border-2 border-orange-300 text-orange-700 hover:bg-orange-50 font-game text-base sm:text-lg font-bold shadow-sm flex items-center justify-center gap-2">
-          <i id="newGameIcon" class="fa-solid fa-wand-magic-sparkles"></i>
-          <span id="newGameLabel">New Game</span>
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="newGameBtn" class="btn-tactile w-full py-2.5 px-3 rounded-2xl bg-white/95 border-2 border-orange-300 text-orange-700 hover:bg-orange-50 font-game text-sm sm:text-base font-bold shadow-sm flex items-center justify-center gap-1.5">
+            <i id="newGameIcon" class="fa-solid fa-wand-magic-sparkles"></i>
+            <span id="newGameLabel">1P New Game</span>
+          </button>
+
+          <button id="openMultiplayerBtn" class="btn-tactile w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-game text-sm sm:text-base font-bold shadow-md flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-user-group"></i>
+            <span>2P Live Match</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -429,7 +439,7 @@
       <button id="backHomeBtn" aria-label="Back to Home"
         class="btn-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 border-2 border-stone-200 text-stone-700 hover:text-orange-600 font-bold text-xs sm:text-sm shadow-sm">
         <i class="fa-solid fa-arrow-left"></i>
-        <span>Home</span>
+        <span id="backHomeLabel">Home</span>
       </button>
 
       <!-- Compact Progress & Bonus Indicator -->
@@ -445,6 +455,29 @@
           <i class="fa-solid fa-star text-amber-500"></i>
           <strong id="bonusCountDisplay">0</strong>
         </button>
+      </div>
+    </div>
+
+    <!-- LIVE 2-PLAYER SCOREBOARD BAR (HIDDEN IN SOLO MODE) -->
+    <div id="mpScoreboardBar" class="hidden w-full mb-1 px-2.5 py-1.5 rounded-2xl bg-white/90 border-2 border-sky-200 shadow-sm flex items-center justify-between gap-2 shrink-0 text-xs">
+      <!-- Player 1 (Amber) -->
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+        <span id="mpP1Name" class="font-bold text-stone-800 truncate max-w-[85px] sm:max-w-[140px]">Host</span>
+        <span id="mpP1Score" class="px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-extrabold">0</span>
+      </div>
+
+      <!-- Live Room Code Pill -->
+      <div class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-[10px] font-bold text-stone-600 shrink-0">
+        <span id="mpLiveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span id="mpRoomCodeMini">ROOM</span>
+      </div>
+
+      <!-- Player 2 (Sky Blue) -->
+      <div class="flex items-center gap-1.5 min-w-0 justify-end">
+        <span id="mpP2Score" class="px-1.5 py-0.5 rounded-lg bg-sky-100 text-sky-900 font-extrabold">0</span>
+        <span id="mpP2Name" class="font-bold text-stone-800 truncate max-w-[85px] sm:max-w-[140px]">Guest</span>
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
       </div>
     </div>
 
@@ -575,36 +608,121 @@
       <p id="completeSubtitle" class="text-stone-500 text-sm mt-1">Brilliant vocabulary mastery!</p>
 
       <!-- Reward Banner -->
-      <div class="my-5 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center gap-3">
+      <div id="modalRewardBanner" class="my-5 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-lg shadow-sm">
-          <i class="fa-solid fa-lightbulb"></i>
+          <i id="modalRewardIcon" class="fa-solid fa-lightbulb"></i>
         </div>
         <div class="text-left">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Level Completion Reward</div>
-          <div class="text-base font-bold text-emerald-900">+1 Free Hint Awarded!</div>
+          <div id="modalRewardTitle" class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Level Completion Reward</div>
+          <div id="modalRewardText" class="text-base font-bold text-emerald-900">+1 Free Hint Awarded!</div>
         </div>
       </div>
 
       <!-- Stats Grid -->
       <div class="grid grid-cols-3 gap-2 mb-6">
         <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200">
-          <div class="text-[11px] font-bold text-stone-400 uppercase">Words</div>
+          <div id="modalStat1Label" class="text-[11px] font-bold text-stone-400 uppercase">Words</div>
           <div id="modalWordsCount" class="font-game text-xl font-bold text-stone-800">0</div>
         </div>
         <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200">
-          <div class="text-[11px] font-bold text-stone-400 uppercase">Bonus</div>
+          <div id="modalStat2Label" class="text-[11px] font-bold text-stone-400 uppercase">Bonus</div>
           <div id="modalBonusCount" class="font-game text-xl font-bold text-amber-600">0</div>
         </div>
         <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200">
-          <div class="text-[11px] font-bold text-stone-400 uppercase">Total Hints</div>
+          <div id="modalStat3Label" class="text-[11px] font-bold text-stone-400 uppercase">Total Hints</div>
           <div id="modalHintsCount" class="font-game text-xl font-bold text-emerald-600">0</div>
         </div>
       </div>
 
       <button id="nextPuzzleBtn" class="btn-tactile w-full py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-game text-xl font-bold shadow-lg flex items-center justify-center gap-2">
-        <span>Next Puzzle</span>
+        <span id="nextPuzzleBtnText">Next Puzzle</span>
         <i class="fa-solid fa-arrow-right"></i>
       </button>
+    </div>
+  </div>
+
+  <!-- 2-PLAYER LIVE LOBBY MODAL -->
+  <div id="multiplayerLobbyModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-sky-200">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center shadow-sm">
+            <i class="fa-solid fa-user-group text-sm"></i>
+          </div>
+          <div>
+            <h3 class="font-game text-xl font-bold text-stone-800 leading-none">2-Player Live Match</h3>
+            <p class="text-[11px] text-stone-500 mt-0.5">Race to solve the same crossword on two devices</p>
+          </div>
+        </div>
+        <button id="closeMpLobbyBtn" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Display Name Input -->
+      <div class="mb-3">
+        <label for="mpPlayerNameInput" class="block text-[11px] font-extrabold uppercase tracking-wider text-stone-500 mb-1">Your Name</label>
+        <input id="mpPlayerNameInput" type="text" maxlength="16" placeholder="Enter your name"
+          class="w-full px-3.5 py-2 rounded-xl bg-stone-50 border-2 border-stone-200 focus:border-sky-500 focus:outline-none text-sm font-bold text-stone-800" />
+      </div>
+
+      <!-- Default Lobby Actions (Create or Join) -->
+      <div id="mpLobbyChoiceView" class="space-y-3">
+        <!-- Create Room Card -->
+        <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200">
+          <div class="text-xs font-bold text-sky-900 mb-1.5 flex items-center justify-between">
+            <span><i class="fa-solid fa-plus-circle mr-1 text-sky-600"></i>Host a New Live Room</span>
+            <span id="mpSelectedDiffTag" class="px-2 py-0.5 rounded-full bg-white text-[10px] text-sky-700 border border-sky-200">Medium</span>
+          </div>
+          <button id="mpCreateRoomBtn" class="btn-tactile w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-tower-broadcast"></i>
+            <span>Create Live Room</span>
+          </button>
+        </div>
+
+        <!-- Divider -->
+        <div class="flex items-center gap-2 text-[11px] font-bold text-stone-400">
+          <div class="flex-1 h-px bg-stone-200"></div>
+          <span>OR JOIN A FRIEND</span>
+          <div class="flex-1 h-px bg-stone-200"></div>
+        </div>
+
+        <!-- Join Room Card -->
+        <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200">
+          <div class="flex gap-2">
+            <input id="mpJoinCodeInput" type="text" maxlength="6" placeholder="ROOM CODE"
+              class="flex-1 px-3 py-2 rounded-xl bg-white border-2 border-stone-200 focus:border-orange-500 focus:outline-none text-sm font-extrabold tracking-widest uppercase text-center text-stone-800" />
+            <button id="mpJoinRoomBtn" class="btn-tactile px-4 py-2 rounded-xl bg-orange-500 text-white font-bold text-sm shadow-sm">
+              Join
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Waiting Room View (Shown after Host creates a room) -->
+      <div id="mpWaitingView" class="hidden text-center space-y-3 py-2">
+        <div class="p-4 rounded-2xl bg-sky-50 border-2 border-dashed border-sky-300">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-700 mb-1">Share This Room Code</div>
+          <div id="mpGeneratedCodeDisplay" class="font-game text-3xl font-bold tracking-[0.22em] text-stone-900 select-all">------</div>
+          <button id="mpCopyCodeBtn" class="btn-tactile mt-2.5 px-3.5 py-1.5 rounded-xl bg-white border border-sky-300 text-sky-700 font-bold text-xs shadow-sm inline-flex items-center gap-1.5">
+            <i class="fa-regular fa-copy"></i>
+            <span>Copy Code</span>
+          </button>
+        </div>
+        <div class="flex items-center justify-center gap-2 text-xs font-bold text-stone-600">
+          <i class="fa-solid fa-circle-notch fa-spin text-sky-500"></i>
+          <span id="mpWaitingStatusText">Waiting for Player 2 to join...</span>
+        </div>
+        <button id="mpCancelWaitBtn" class="btn-tactile w-full py-2 rounded-xl bg-stone-100 text-stone-600 font-bold text-xs">
+          Cancel Room
+        </button>
+      </div>
+
+      <!-- Lobby Error / Info Message -->
+      <div id="mpLobbyStatusMsg" class="hidden mt-3 px-3 py-2 rounded-xl text-xs font-bold text-center"></div>
+
+      <!-- Player ID footer for cloud sync discoverability -->
+      <div id="mpUserIdFooter" class="hidden mt-3 pt-2 border-t border-stone-100 text-[10px] text-stone-400 text-center break-all"></div>
     </div>
   </div>
 
@@ -723,6 +841,85 @@
       </button>
     </div>
   </div>
+
+  <!-- OPTIONAL CLOUD FIRESTORE BRIDGE FOR 2-PLAYER LIVE ROOMS -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const hasFirebaseConfig = typeof __firebase_config !== "undefined" && __firebase_config;
+    if (hasFirebaseConfig) {
+      try {
+        const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        let authReadyPromise = null;
+        let currentUser = null;
+
+        const ensureAuth = async () => {
+          if (currentUser) return currentUser;
+          if (!authReadyPromise) {
+            authReadyPromise = (async () => {
+              if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                currentUser = cred.user;
+              } else {
+                const cred = await signInAnonymously(auth);
+                currentUser = cred.user;
+              }
+              return currentUser;
+            })();
+          }
+          return authReadyPromise;
+        };
+
+        const getRoomRef = (roomCode) =>
+          doc(db, "artifacts", appId, "public", "data", "wordcross_rooms", roomCode);
+
+        window.WordCrossCloud = {
+          isAvailable: () => true,
+          ensureAuth,
+          getUserId: () => currentUser?.uid || "",
+          createRoom: async (roomCode, payload) => {
+            const user = await ensureAuth();
+            if (!user) return false;
+            await setDoc(getRoomRef(roomCode), payload);
+            return true;
+          },
+          getRoom: async (roomCode) => {
+            const user = await ensureAuth();
+            if (!user) return null;
+            const snap = await getDoc(getRoomRef(roomCode));
+            return snap.exists() ? snap.data() : null;
+          },
+          updateRoom: async (roomCode, patch) => {
+            const user = await ensureAuth();
+            if (!user) return false;
+            await updateDoc(getRoomRef(roomCode), patch);
+            return true;
+          },
+          subscribeRoom: async (roomCode, onData, onError) => {
+            const user = await ensureAuth();
+            if (!user) return () => {};
+            return onSnapshot(
+              getRoomRef(roomCode),
+              (snap) => {
+                if (snap.exists()) onData(snap.data());
+              },
+              (err) => {
+                if (onError) onError(err);
+              }
+            );
+          }
+        };
+      } catch (e) {
+        console.warn("Cloud multiplayer bridge unavailable, using PeerJS fallback:", e);
+      }
+    }
+  </script>
 
   <script>
     /**
@@ -1869,6 +2066,552 @@
     }
 
     // ----------------------------------------------------------------------------
+    // 5C. LIVE 2-PLAYER MULTIPLAYER ENGINE (FIRESTORE CLOUD + PEERJS P2P FALLBACK)
+    // ----------------------------------------------------------------------------
+    const MP_NAME_STORAGE_KEY = "wordcross_mp_name_v1";
+    let soloStateBackup = null;
+    let mpSession = {
+      active: false,
+      transport: null, // "cloud" | "peer"
+      role: null,      // "p1" (host) | "p2" (guest)
+      roomCode: "",
+      myName: "Player",
+      p1Name: "Host",
+      p2Name: "Guest",
+      p1Score: 0,
+      p2Score: 0,
+      p1Words: 0,
+      p2Words: 0,
+      round: 1,
+      status: "idle",  // "idle" | "waiting" | "playing" | "finished"
+      peer: null,
+      conn: null,
+      unsubscribeCloud: null
+    };
+
+    function getSavedMpName() {
+      try {
+        return localStorage.getItem(MP_NAME_STORAGE_KEY) || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function saveMpName(name) {
+      try {
+        localStorage.setItem(MP_NAME_STORAGE_KEY, name);
+      } catch (e) {}
+    }
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    function showMpLobbyMessage(msg, type = "info") {
+      const el = document.getElementById("mpLobbyStatusMsg");
+      if (!el) return;
+      if (!msg) {
+        el.classList.add("hidden");
+        return;
+      }
+      const styles = {
+        error: "bg-rose-50 text-rose-700 border border-rose-200",
+        success: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+        info: "bg-sky-50 text-sky-700 border border-sky-200"
+      };
+      el.className = `mt-3 px-3 py-2 rounded-xl text-xs font-bold text-center ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function backupSoloStateIfNeeded() {
+      if (!soloStateBackup) {
+        soloStateBackup = JSON.parse(JSON.stringify(gameState));
+      }
+    }
+
+    function restoreSoloStateIfNeeded() {
+      if (soloStateBackup) {
+        const latestSettings = gameState.settings ? { ...gameState.settings } : { showMeanings: true };
+        gameState = { ...soloStateBackup, settings: latestSettings };
+        soloStateBackup = null;
+        saveGameState();
+      }
+    }
+
+    function cleanupMpTransport() {
+      if (mpSession.unsubscribeCloud) {
+        try { mpSession.unsubscribeCloud(); } catch (e) {}
+        mpSession.unsubscribeCloud = null;
+      }
+      if (mpSession.conn) {
+        try { mpSession.conn.close(); } catch (e) {}
+        mpSession.conn = null;
+      }
+      if (mpSession.peer) {
+        try { mpSession.peer.destroy(); } catch (e) {}
+        mpSession.peer = null;
+      }
+    }
+
+    function leaveMultiplayerMatch(returnToHome = true) {
+      if (mpSession.active && mpSession.transport === "peer" && mpSession.conn && mpSession.conn.open) {
+        try { mpSession.conn.send({ type: "leave", role: mpSession.role }); } catch (e) {}
+      }
+      cleanupMpTransport();
+      mpSession.active = false;
+      mpSession.transport = null;
+      mpSession.role = null;
+      mpSession.roomCode = "";
+      mpSession.status = "idle";
+      isLevelCompleting = false;
+
+      restoreSoloStateIfNeeded();
+
+      const bar = document.getElementById("mpScoreboardBar");
+      if (bar) bar.classList.add("hidden");
+      const backLabel = document.getElementById("backHomeLabel");
+      if (backLabel) backLabel.textContent = "Home";
+
+      const modal = document.getElementById("levelCompleteModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      if (returnToHome) {
+        showHomeScreen();
+      }
+    }
+
+    function buildMpBoardPayload(difficulty) {
+      const offlineResult = buildOfflinePuzzleSync(difficulty);
+      const layout = offlineResult.layout;
+      const rootWord = offlineResult.rootWord;
+      return {
+        difficulty,
+        rootWord,
+        wheelLetters: shuffleArray(rootWord.split("")),
+        rows: layout.rows,
+        cols: layout.cols,
+        targetWords: layout.words.map(w => ({ ...w, found: false, solvedBy: "" })),
+        revealedCells: {},
+        bonusWords: []
+      };
+    }
+
+    function applyMpRoomSnapshot(roomData, animateCoords = new Set(), animClass = "anim-pop") {
+      if (!roomData) return;
+
+      const prevSolvedCount = gameState.targetWords.filter(w => w.found).length;
+      const prevRound = mpSession.round;
+
+      mpSession.p1Name = roomData.p1Name || "Host";
+      mpSession.p2Name = roomData.p2Name || "Guest";
+      mpSession.p1Score = roomData.p1Score || 0;
+      mpSession.p2Score = roomData.p2Score || 0;
+      mpSession.p1Words = roomData.p1Words || 0;
+      mpSession.p2Words = roomData.p2Words || 0;
+      mpSession.round = roomData.round || 1;
+      mpSession.status = roomData.status || "playing";
+
+      const isNewRound = mpSession.round !== prevRound || gameState.rootWord !== roomData.rootWord;
+      if (isNewRound) {
+        isLevelCompleting = false;
+        const modal = document.getElementById("levelCompleteModal");
+        if (modal) {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+        }
+        gameState.hints = 2;
+        resetMeaningBar();
+      }
+
+      gameState.difficulty = roomData.difficulty || gameState.difficulty;
+      gameState.rootWord = roomData.rootWord;
+      // Preserve player's local wheel shuffle order within the same round
+      if (isNewRound || gameState.wheelLetters.length !== (roomData.wheelLetters || []).length) {
+        gameState.wheelLetters = [...(roomData.wheelLetters || [])];
+      }
+      gameState.rows = roomData.rows;
+      gameState.cols = roomData.cols;
+      gameState.targetWords = JSON.parse(JSON.stringify(roomData.targetWords || []));
+      gameState.revealedCells = { ...(roomData.revealedCells || {}) };
+      gameState.bonusWords = [...(roomData.bonusWords || [])];
+
+      if (roomData.lastEvent && roomData.lastEvent.by && roomData.lastEvent.by !== mpSession.role) {
+        if (roomData.lastEvent.type === "word" && roomData.lastEvent.word) {
+          const oppName = roomData.lastEvent.by === "p1" ? mpSession.p1Name : mpSession.p2Name;
+          showFeedback(`${oppName} solved "${roomData.lastEvent.word}"!`, "info");
+          showWordMeaning(roomData.lastEvent.word);
+        } else if (roomData.lastEvent.type === "hint") {
+          const oppName = roomData.lastEvent.by === "p1" ? mpSession.p1Name : mpSession.p2Name;
+          showFeedback(`${oppName} revealed a hint letter!`, "info");
+        }
+      }
+
+      if (animateCoords.size > 0) {
+        renderGrid(animateCoords, animClass);
+      } else {
+        renderGrid();
+      }
+      if (isNewRound) {
+        renderWheel();
+      }
+      updateStatsUI();
+
+      const newSolvedCount = gameState.targetWords.filter(w => w.found).length;
+      if (newSolvedCount > prevSolvedCount || roomData.status === "finished") {
+        checkLevelCompletion();
+      }
+    }
+
+    function enterLiveMpGameScreen() {
+      const lobbyModal = document.getElementById("multiplayerLobbyModal");
+      if (lobbyModal) {
+        lobbyModal.classList.add("hidden");
+        lobbyModal.classList.remove("flex");
+      }
+      const bar = document.getElementById("mpScoreboardBar");
+      if (bar) bar.classList.remove("hidden");
+      const backLabel = document.getElementById("backHomeLabel");
+      if (backLabel) backLabel.textContent = "Leave";
+      document.getElementById("mpRoomCodeMini").textContent = mpSession.roomCode;
+      showGameScreen();
+    }
+
+    function getCurrentMpRoomObject(lastEvent = null) {
+      return {
+        roomCode: mpSession.roomCode,
+        status: mpSession.status,
+        round: mpSession.round,
+        difficulty: gameState.difficulty,
+        p1Name: mpSession.p1Name,
+        p2Name: mpSession.p2Name,
+        p1Score: mpSession.p1Score,
+        p2Score: mpSession.p2Score,
+        p1Words: mpSession.p1Words,
+        p2Words: mpSession.p2Words,
+        rootWord: gameState.rootWord,
+        wheelLetters: gameState.wheelLetters,
+        rows: gameState.rows,
+        cols: gameState.cols,
+        targetWords: gameState.targetWords,
+        revealedCells: gameState.revealedCells,
+        bonusWords: gameState.bonusWords,
+        lastEvent: lastEvent || { type: "sync", ts: Date.now() }
+      };
+    }
+
+    async function broadcastMpState(lastEvent = null) {
+      if (!mpSession.active) return;
+      const payload = getCurrentMpRoomObject(lastEvent);
+      if (mpSession.transport === "cloud" && window.WordCrossCloud) {
+        try {
+          await window.WordCrossCloud.updateRoom(mpSession.roomCode, payload);
+        } catch (e) {
+          console.warn("Cloud room update failed:", e);
+        }
+      } else if (mpSession.transport === "peer" && mpSession.conn && mpSession.conn.open) {
+        try {
+          mpSession.conn.send({ type: "room_state", data: payload });
+        } catch (e) {
+          console.warn("PeerJS state send failed:", e);
+        }
+      }
+    }
+
+    function wirePeerConnection(conn) {
+      mpSession.conn = conn;
+      conn.on("data", (msg) => {
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "join_hello" && mpSession.role === "p1") {
+          mpSession.p2Name = (msg.name || "Player 2").slice(0, 16);
+          mpSession.status = "playing";
+          const initialPayload = getCurrentMpRoomObject({ type: "start", ts: Date.now() });
+          conn.send({ type: "room_state", data: initialPayload });
+          enterLiveMpGameScreen();
+          showFeedback(`${mpSession.p2Name} joined the match!`, "success");
+        } else if (msg.type === "room_state" && msg.data) {
+          if (activeScreen !== "game") {
+            enterLiveMpGameScreen();
+          }
+          applyMpRoomSnapshot(msg.data);
+        } else if (msg.type === "request_rematch" && mpSession.role === "p1") {
+          startNextMpRound();
+        } else if (msg.type === "leave") {
+          showFeedback("Opponent left the live room.", "warning");
+          setTimeout(() => leaveMultiplayerMatch(true), 1500);
+        }
+      });
+
+      conn.on("close", () => {
+        if (mpSession.active) {
+          showFeedback("Opponent disconnected from the match.", "warning");
+          setTimeout(() => leaveMultiplayerMatch(true), 1800);
+        }
+      });
+    }
+
+    async function createLiveRoom() {
+      if (!isInternetAvailable()) {
+        showMpLobbyMessage("Internet connection is required for 2-Player Live mode.", "error");
+        return;
+      }
+
+      const nameInput = document.getElementById("mpPlayerNameInput");
+      const myName = (nameInput.value || "").trim() || "Player 1";
+      saveMpName(myName);
+
+      const selectedDiff = document.getElementById("difficultySelect").value || "medium";
+      const roomCode = generateRoomCode();
+
+      cleanupMpTransport();
+      backupSoloStateIfNeeded();
+
+      const board = buildMpBoardPayload(selectedDiff);
+      mpSession.active = true;
+      mpSession.role = "p1";
+      mpSession.roomCode = roomCode;
+      mpSession.myName = myName;
+      mpSession.p1Name = myName;
+      mpSession.p2Name = "Waiting...";
+      mpSession.p1Score = 0;
+      mpSession.p2Score = 0;
+      mpSession.p1Words = 0;
+      mpSession.p2Words = 0;
+      mpSession.round = 1;
+      mpSession.status = "waiting";
+
+      gameState.difficulty = board.difficulty;
+      gameState.rootWord = board.rootWord;
+      gameState.wheelLetters = board.wheelLetters;
+      gameState.rows = board.rows;
+      gameState.cols = board.cols;
+      gameState.targetWords = board.targetWords;
+      gameState.revealedCells = {};
+      gameState.bonusWords = [];
+      gameState.hints = 2;
+
+      document.getElementById("mpLobbyChoiceView").classList.add("hidden");
+      document.getElementById("mpWaitingView").classList.remove("hidden");
+      document.getElementById("mpGeneratedCodeDisplay").textContent = roomCode;
+      document.getElementById("mpWaitingStatusText").textContent = "Setting up live room...";
+      showMpLobbyMessage("");
+
+      // Prefer Cloud Firestore when environment config exists, otherwise PeerJS P2P
+      if (window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
+        try {
+          mpSession.transport = "cloud";
+          await window.WordCrossCloud.ensureAuth();
+          const uid = window.WordCrossCloud.getUserId();
+          const uidFooter = document.getElementById("mpUserIdFooter");
+          if (uidFooter && uid) {
+            uidFooter.textContent = `Player ID: ${uid}`;
+            uidFooter.classList.remove("hidden");
+          }
+
+          const payload = getCurrentMpRoomObject({ type: "created", ts: Date.now() });
+          await window.WordCrossCloud.createRoom(roomCode, payload);
+          document.getElementById("mpWaitingStatusText").textContent = "Waiting for Player 2 to join...";
+
+          mpSession.unsubscribeCloud = await window.WordCrossCloud.subscribeRoom(
+            roomCode,
+            (data) => {
+              if (!mpSession.active) return;
+              if (data.status === "playing" && activeScreen !== "game") {
+                applyMpRoomSnapshot(data);
+                enterLiveMpGameScreen();
+                showFeedback(`${data.p2Name || "Player 2"} joined! Race is on!`, "success");
+              } else if (activeScreen === "game") {
+                applyMpRoomSnapshot(data);
+              }
+            },
+            (err) => {
+              showMpLobbyMessage("Live sync error. Please try again.", "error");
+            }
+          );
+          return;
+        } catch (err) {
+          console.warn("Cloud room creation failed, falling back to PeerJS:", err);
+        }
+      }
+
+      // PeerJS WebRTC P2P Fallback (works out-of-the-box on GitHub Pages)
+      if (typeof Peer === "undefined") {
+        showMpLobbyMessage("Multiplayer library failed to load. Check internet connection.", "error");
+        leaveMultiplayerMatch(false);
+        return;
+      }
+
+      mpSession.transport = "peer";
+      const peer = new Peer(`wc-live-${roomCode}`);
+      mpSession.peer = peer;
+
+      peer.on("open", () => {
+        document.getElementById("mpWaitingStatusText").textContent = "Room live! Waiting for Player 2 to enter code...";
+      });
+
+      peer.on("connection", (conn) => {
+        if (mpSession.conn && mpSession.conn.open) {
+          conn.close();
+          return;
+        }
+        wirePeerConnection(conn);
+      });
+
+      peer.on("error", (err) => {
+        showMpLobbyMessage(`Connection error (${err.type || "network"}). Try creating a new room.`, "error");
+      });
+    }
+
+    async function joinLiveRoom() {
+      if (!isInternetAvailable()) {
+        showMpLobbyMessage("Internet connection is required for 2-Player Live mode.", "error");
+        return;
+      }
+
+      const nameInput = document.getElementById("mpPlayerNameInput");
+      const codeInput = document.getElementById("mpJoinCodeInput");
+      const myName = (nameInput.value || "").trim() || "Player 2";
+      const roomCode = (codeInput.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+      if (roomCode.length < 4) {
+        showMpLobbyMessage("Please enter a valid 6-character room code.", "error");
+        return;
+      }
+
+      saveMpName(myName);
+      cleanupMpTransport();
+      backupSoloStateIfNeeded();
+
+      mpSession.active = true;
+      mpSession.role = "p2";
+      mpSession.roomCode = roomCode;
+      mpSession.myName = myName;
+      showMpLobbyMessage("Connecting to live room...", "info");
+
+      if (window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
+        try {
+          mpSession.transport = "cloud";
+          await window.WordCrossCloud.ensureAuth();
+          const uid = window.WordCrossCloud.getUserId();
+          const uidFooter = document.getElementById("mpUserIdFooter");
+          if (uidFooter && uid) {
+            uidFooter.textContent = `Player ID: ${uid}`;
+            uidFooter.classList.remove("hidden");
+          }
+
+          const existing = await window.WordCrossCloud.getRoom(roomCode);
+          if (!existing) {
+            showMpLobbyMessage(`Room "${roomCode}" not found. Check the code and try again.`, "error");
+            leaveMultiplayerMatch(false);
+            return;
+          }
+
+          await window.WordCrossCloud.updateRoom(roomCode, {
+            p2Name: myName,
+            status: "playing",
+            lastEvent: { type: "joined", by: "p2", ts: Date.now() }
+          });
+
+          mpSession.unsubscribeCloud = await window.WordCrossCloud.subscribeRoom(
+            roomCode,
+            (data) => {
+              if (!mpSession.active) return;
+              applyMpRoomSnapshot(data);
+              if (activeScreen !== "game") {
+                enterLiveMpGameScreen();
+                showFeedback(`Joined ${data.p1Name || "Host"}'s match!`, "success");
+              }
+            },
+            () => {
+              showMpLobbyMessage("Lost connection to room.", "error");
+            }
+          );
+          return;
+        } catch (err) {
+          console.warn("Cloud join failed, trying PeerJS:", err);
+        }
+      }
+
+      if (typeof Peer === "undefined") {
+        showMpLobbyMessage("Multiplayer library failed to load. Check internet connection.", "error");
+        leaveMultiplayerMatch(false);
+        return;
+      }
+
+      mpSession.transport = "peer";
+      const peer = new Peer();
+      mpSession.peer = peer;
+
+      peer.on("open", () => {
+        const conn = peer.connect(`wc-live-${roomCode}`, { reliable: true });
+        wirePeerConnection(conn);
+        conn.on("open", () => {
+          conn.send({ type: "join_hello", name: myName });
+        });
+      });
+
+      peer.on("error", (err) => {
+        showMpLobbyMessage(`Could not find room "${roomCode}". Make sure Host is waiting.`, "error");
+        leaveMultiplayerMatch(false);
+      });
+    }
+
+    async function startNextMpRound() {
+      if (!mpSession.active) return;
+      if (mpSession.role === "p2" && mpSession.transport === "peer" && mpSession.conn && mpSession.conn.open) {
+        mpSession.conn.send({ type: "request_rematch" });
+        showFeedback("Requesting rematch from host...", "info");
+        return;
+      }
+
+      const board = buildMpBoardPayload(gameState.difficulty);
+      mpSession.round += 1;
+      mpSession.status = "playing";
+      isLevelCompleting = false;
+
+      gameState.rootWord = board.rootWord;
+      gameState.wheelLetters = board.wheelLetters;
+      gameState.rows = board.rows;
+      gameState.cols = board.cols;
+      gameState.targetWords = board.targetWords;
+      gameState.revealedCells = {};
+      gameState.bonusWords = [];
+      gameState.hints = 2;
+
+      const modal = document.getElementById("levelCompleteModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      resetMeaningBar();
+      renderAll();
+      await broadcastMpState({ type: "rematch", by: mpSession.role, ts: Date.now() });
+    }
+
+    // ----------------------------------------------------------------------------
     // 5B. TWO-SCREEN NAVIGATION (HOME SCREEN <-> GAME SCREEN)
     // ----------------------------------------------------------------------------
     let activeScreen = "home";
@@ -1984,7 +2727,8 @@
 
             if (isRevealed) {
               const isHintOnly = revealType === "hint" && !cellData.found;
-              div.className = `cw-cell ${isHintOnly ? "hint-revealed" : "revealed"}`;
+              const isP2Cell = revealType === "p2";
+              div.className = `cw-cell ${isHintOnly ? "hint-revealed" : (isP2Cell ? "revealed-p2" : "revealed")}`;
               if (animatedCells.has(k)) {
                 div.classList.add(animClass);
               }
@@ -2034,7 +2778,15 @@
     }
 
     function updateStatsUI() {
-      document.getElementById("levelBadge").textContent = `Level ${gameState.level}`;
+      if (mpSession.active) {
+        document.getElementById("levelBadge").textContent = `Round ${mpSession.round}`;
+        document.getElementById("mpP1Name").textContent = mpSession.p1Name;
+        document.getElementById("mpP2Name").textContent = mpSession.p2Name;
+        document.getElementById("mpP1Score").textContent = mpSession.p1Score;
+        document.getElementById("mpP2Score").textContent = mpSession.p2Score;
+      } else {
+        document.getElementById("levelBadge").textContent = `Level ${gameState.level}`;
+      }
       document.getElementById("homeLevelDisplay").textContent = gameState.level;
       document.getElementById("resumeBadge").textContent = `Level ${gameState.level}`;
       document.getElementById("difficultySelect").value = gameState.difficulty;
@@ -2043,10 +2795,14 @@
       const foundCount = gameState.targetWords.filter(w => w.found).length;
       const totalCount = gameState.targetWords.length;
       document.getElementById("progressDisplay").textContent = `${foundCount} / ${totalCount}`;
-      document.getElementById("homeProgressDisplay").textContent = `${foundCount} / ${totalCount}`;
+      if (!mpSession.active) {
+        document.getElementById("homeProgressDisplay").textContent = `${foundCount} / ${totalCount}`;
+      }
 
       document.getElementById("hintCountDisplay").textContent = gameState.hints;
-      document.getElementById("homeHintsDisplay").textContent = gameState.hints;
+      if (!mpSession.active) {
+        document.getElementById("homeHintsDisplay").textContent = gameState.hints;
+      }
       document.getElementById("hintBtn").disabled = gameState.hints <= 0;
 
       // Show Resume button when a puzzle is ready to continue
@@ -2337,27 +3093,46 @@
       const targetMatch = gameState.targetWords.find(t => t.word === clean);
       if (targetMatch) {
         if (targetMatch.found) {
-          showFeedback(`"${clean}" already solved!`, "warning");
+          const solverLabel = mpSession.active && targetMatch.solvedBy
+            ? (targetMatch.solvedBy === mpSession.role ? "you" : (targetMatch.solvedBy === "p1" ? mpSession.p1Name : mpSession.p2Name))
+            : "";
+          showFeedback(solverLabel ? `"${clean}" already claimed by ${solverLabel}!` : `"${clean}" already solved!`, "warning");
           highlightExistingWordOnGrid(targetMatch);
           return;
         }
 
         targetMatch.found = true;
+        const cellOwnerTag = mpSession.active ? mpSession.role : "word";
+        if (mpSession.active) {
+          targetMatch.solvedBy = mpSession.role;
+        }
+
         const newlyAnimated = new Set();
         for (let i = 0; i < targetMatch.word.length; i++) {
           const r = targetMatch.dir === "H" ? targetMatch.row : targetMatch.row + i;
           const c = targetMatch.dir === "H" ? targetMatch.col + i : targetMatch.col;
           const k = `${r},${c}`;
-          gameState.revealedCells[k] = "word";
+          gameState.revealedCells[k] = cellOwnerTag;
           newlyAnimated.add(k);
         }
 
         const earnedPts = clean.length * 15;
-        gameState.score += earnedPts;
+        if (mpSession.active) {
+          if (mpSession.role === "p1") {
+            mpSession.p1Score += earnedPts;
+            mpSession.p1Words += 1;
+          } else {
+            mpSession.p2Score += earnedPts;
+            mpSession.p2Words += 1;
+          }
+          broadcastMpState({ type: "word", word: clean, by: mpSession.role, ts: Date.now() });
+        } else {
+          gameState.score += earnedPts;
+          saveGameState();
+        }
 
         showFeedback(`Awesome! +${earnedPts} pts`, "success");
         showWordMeaning(clean);
-        saveGameState();
         renderGrid(newlyAnimated, "anim-pop");
         updateStatsUI();
         checkLevelCompletion();
@@ -2380,19 +3155,28 @@
         const valid = await isValidWord(clean);
         if (valid) {
           gameState.bonusWords.push(clean);
-          gameState.bonusProgress += 1;
-          gameState.score += clean.length * 5;
+          const bonusPts = clean.length * 5;
 
-          if (gameState.bonusProgress >= 10) {
-            gameState.bonusProgress = 0;
-            gameState.hints += 1;
-            showFeedback(`Bonus "${clean}"! +1 Hint Earned!`, "bonus");
+          if (mpSession.active) {
+            if (mpSession.role === "p1") mpSession.p1Score += bonusPts;
+            else mpSession.p2Score += bonusPts;
+            showFeedback(`Bonus "${clean}"! +${bonusPts} pts`, "bonus");
+            broadcastMpState({ type: "bonus", word: clean, by: mpSession.role, ts: Date.now() });
           } else {
-            showFeedback(`Bonus Word "${clean}"! (${gameState.bonusProgress}/10)`, "bonus");
+            gameState.bonusProgress += 1;
+            gameState.score += bonusPts;
+
+            if (gameState.bonusProgress >= 10) {
+              gameState.bonusProgress = 0;
+              gameState.hints += 1;
+              showFeedback(`Bonus "${clean}"! +1 Hint Earned!`, "bonus");
+            } else {
+              showFeedback(`Bonus Word "${clean}"! (${gameState.bonusProgress}/10)`, "bonus");
+            }
+            saveGameState();
           }
 
           showWordMeaning(clean);
-          saveGameState();
           updateStatsUI();
         } else {
           showFeedback(`"${clean}" is not in dictionary`, "error");
@@ -2448,11 +3232,12 @@
         }
         if (allCellsFilled) {
           item.found = true;
+          if (mpSession.active) item.solvedBy = mpSession.role;
           for (let i = 0; i < item.word.length; i++) {
             const r = item.dir === "H" ? item.row : item.row + i;
             const c = item.dir === "H" ? item.col + i : item.col;
             const k = `${r},${c}`;
-            gameState.revealedCells[k] = "word";
+            gameState.revealedCells[k] = mpSession.active ? mpSession.role : "word";
             animatedSet.add(k);
           }
           showWordMeaning(item.word);
@@ -2460,7 +3245,11 @@
       }
 
       showFeedback("Hint used! 1 letter revealed.", "info");
-      saveGameState();
+      if (mpSession.active) {
+        broadcastMpState({ type: "hint", by: mpSession.role, ts: Date.now() });
+      } else {
+        saveGameState();
+      }
       renderGrid(animatedSet, "anim-hint");
       updateStatsUI();
       checkLevelCompletion();
@@ -2472,20 +3261,48 @@
       if (!allSolved) return;
 
       isLevelCompleting = true;
-      gameState.hints += 1;
-      gameState.score += 50;
-      saveGameState();
+      if (mpSession.active) {
+        mpSession.status = "finished";
+      } else {
+        gameState.hints += 1;
+        gameState.score += 50;
+        saveGameState();
+      }
       updateStatsUI();
 
       launchConfetti();
 
       // Wait 3 seconds after the last word is completed so the user can read its meaning
       setTimeout(() => {
-        document.getElementById("completeSubtitle").textContent =
-          `You completed Level ${gameState.level} (${DIFFICULTY_CONFIG[gameState.difficulty].label})!`;
-        document.getElementById("modalWordsCount").textContent = gameState.targetWords.length;
-        document.getElementById("modalBonusCount").textContent = gameState.bonusWords.length;
-        document.getElementById("modalHintsCount").textContent = gameState.hints;
+        if (mpSession.active) {
+          const myScore = mpSession.role === "p1" ? mpSession.p1Score : mpSession.p2Score;
+          const oppScore = mpSession.role === "p1" ? mpSession.p2Score : mpSession.p1Score;
+          const oppName = mpSession.role === "p1" ? mpSession.p2Name : mpSession.p1Name;
+          const resultTitle = myScore > oppScore ? "You Win!" : (myScore < oppScore ? `${oppName} Wins!` : "It's a Tie!");
+
+          document.getElementById("completeSubtitle").textContent = `Round ${mpSession.round} Live Match Complete!`;
+          document.getElementById("modalRewardTitle").textContent = "Match Result";
+          document.getElementById("modalRewardText").textContent = resultTitle;
+          document.getElementById("modalStat1Label").textContent = mpSession.p1Name;
+          document.getElementById("modalStat2Label").textContent = mpSession.p2Name;
+          document.getElementById("modalStat3Label").textContent = "Words";
+          document.getElementById("modalWordsCount").textContent = mpSession.p1Score;
+          document.getElementById("modalBonusCount").textContent = mpSession.p2Score;
+          document.getElementById("modalHintsCount").textContent = gameState.targetWords.length;
+          document.getElementById("nextPuzzleBtnText").textContent = "Play Next Round";
+        } else {
+          document.getElementById("completeSubtitle").textContent =
+            `You completed Level ${gameState.level} (${DIFFICULTY_CONFIG[gameState.difficulty].label})!`;
+          document.getElementById("modalRewardTitle").textContent = "Level Completion Reward";
+          document.getElementById("modalRewardText").textContent = "+1 Free Hint Awarded!";
+          document.getElementById("modalStat1Label").textContent = "Words";
+          document.getElementById("modalStat2Label").textContent = "Bonus";
+          document.getElementById("modalStat3Label").textContent = "Total Hints";
+          document.getElementById("modalWordsCount").textContent = gameState.targetWords.length;
+          document.getElementById("modalBonusCount").textContent = gameState.bonusWords.length;
+          document.getElementById("modalHintsCount").textContent = gameState.hints;
+          document.getElementById("nextPuzzleBtnText").textContent = "Next Puzzle";
+        }
 
         const modal = document.getElementById("levelCompleteModal");
         modal.classList.remove("hidden");
@@ -2511,7 +3328,48 @@
     // ----------------------------------------------------------------------------
     // 9. EVENT LISTENERS & INITIALIZATION
     // ----------------------------------------------------------------------------
-    document.getElementById("backHomeBtn").addEventListener("click", showHomeScreen);
+    document.getElementById("backHomeBtn").addEventListener("click", () => {
+      if (mpSession.active) {
+        leaveMultiplayerMatch(true);
+      } else {
+        showHomeScreen();
+      }
+    });
+
+    // 2-Player Live Lobby Listeners
+    document.getElementById("openMultiplayerBtn").addEventListener("click", () => {
+      const nameInput = document.getElementById("mpPlayerNameInput");
+      if (nameInput && !nameInput.value) {
+        nameInput.value = getSavedMpName() || "";
+      }
+      const diffKey = document.getElementById("difficultySelect").value || "medium";
+      document.getElementById("mpSelectedDiffTag").textContent = (DIFFICULTY_CONFIG[diffKey] || DIFFICULTY_CONFIG.medium).label;
+      document.getElementById("mpLobbyChoiceView").classList.remove("hidden");
+      document.getElementById("mpWaitingView").classList.add("hidden");
+      showMpLobbyMessage("");
+
+      const modal = document.getElementById("multiplayerLobbyModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+
+    const closeMpLobby = () => {
+      if (mpSession.active && mpSession.status === "waiting") {
+        leaveMultiplayerMatch(false);
+      }
+      const modal = document.getElementById("multiplayerLobbyModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+    document.getElementById("closeMpLobbyBtn").addEventListener("click", closeMpLobby);
+    document.getElementById("mpCancelWaitBtn").addEventListener("click", closeMpLobby);
+    document.getElementById("mpCreateRoomBtn").addEventListener("click", createLiveRoom);
+    document.getElementById("mpJoinRoomBtn").addEventListener("click", joinLiveRoom);
+    document.getElementById("mpCopyCodeBtn").addEventListener("click", () => {
+      if (!mpSession.roomCode) return;
+      copyTextFallback(mpSession.roomCode);
+      showMpLobbyMessage(`Room code "${mpSession.roomCode}" copied! Send it to Player 2.`, "success");
+    });
 
     document.getElementById("resumeGameBtn").addEventListener("click", () => {
       showGameScreen();
@@ -2593,47 +3451,10 @@
       const modal = document.getElementById("levelCompleteModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
-      generateNewPuzzle(gameState.difficulty, true);
-    });
-
-    document.getElementById("bonusModalBtn").addEventListener("click", () => {
-      const modal = document.getElementById("bonusWordsModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    });
-
-    document.getElementById("closeBonusModalBtn").addEventListener("click", () => {
-      const modal = document.getElementById("bonusWordsModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    });
-
-    document.getElementById("helpBtn").addEventListener("click", () => {
-      const modal = document.getElementById("helpModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    });
-
-    const closeHelp = () => {
-      const modal = document.getElementById("helpModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    };
-    document.getElementById("closeHelpModalBtn").addEventListener("click", closeHelp);
-    document.getElementById("gotItBtn").addEventListener("click", closeHelp);
-
-    // Install App button & modal listeners
-    document.getElementById("installAppBtn").addEventListener("click", async () => {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const { outcome } = await deferredInstallPrompt.userChoice;
-        if (outcome === "accepted") {
-          deferredInstallPrompt = null;
-        }
+      if (mpSession.active) {
+        startNextMpRound();
       } else {
-        const modal = document.getElementById("installGuideModal");
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
+        generateNewPuzzle(gameState.difficulty, true);
       }
     });
 
