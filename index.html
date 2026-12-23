@@ -189,8 +189,7 @@
       position: absolute;
       width: clamp(42px, 6.2dvh, 54px);
       height: clamp(42px, 6.2dvh, 54px);
-      margin-left: calc(clamp(42px, 6.2dvh, 54px) / -2);
-      margin-top: calc(clamp(42px, 6.2dvh, 54px) / -2);
+      transform: translate(-50%, -50%);
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -212,14 +211,14 @@
     }
 
     .wheel-node:hover {
-      transform: scale(1.06);
+      transform: translate(-50%, -50%) scale(1.06);
     }
 
     .wheel-node.selected {
       background: linear-gradient(145deg, #f97316 0%, #ea580c 100%);
       color: #ffffff;
       border-color: #c2410c;
-      transform: scale(1.15);
+      transform: translate(-50%, -50%) scale(1.15);
       box-shadow: 0 6px 18px rgba(234, 88, 12, 0.45);
     }
 
@@ -562,7 +561,7 @@
       <div class="space-y-3 text-xs sm:text-sm text-stone-700">
         <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200">
           <div class="font-bold text-amber-900 mb-1"><i class="fa-brands fa-android mr-1.5 text-emerald-600"></i>Android (Chrome / Edge)</div>
-          <p>Tap the browser menu <strong>(&vellip;)</strong> in the top-right corner and select <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>.</p>
+          <p>Tap the browser menu <strong>(&vellip;)</strong> in the top-right corner and select <strong>"Install app"</strong>. (If you see a Chrome badge, uninstall the old shortcut and re-install once <code>icon-192.png</code> &amp; <code>icon-512.png</code> are in your repo.)</p>
         </div>
         <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200">
           <div class="font-bold text-stone-900 mb-1"><i class="fa-brands fa-apple mr-1.5 text-stone-800"></i>iPhone &amp; iPad (Safari)</div>
@@ -573,7 +572,11 @@
           <p>Click the <strong>Install icon</strong> in the right side of the address bar or open the browser menu and select <strong>"Install WordCross"</strong>.</p>
         </div>
       </div>
-      <button id="doneInstallModalBtn" class="btn-tactile mt-5 w-full py-2.5 rounded-xl bg-stone-800 text-white font-bold text-sm">
+      <button id="downloadIconsBtn" class="btn-tactile mt-4 w-full py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center gap-2">
+        <i class="fa-solid fa-image"></i>
+        <span>Download icon-192.png &amp; icon-512.png for GitHub</span>
+      </button>
+      <button id="doneInstallModalBtn" class="btn-tactile mt-2.5 w-full py-2.5 rounded-xl bg-stone-800 text-white font-bold text-sm">
         Got It
       </button>
     </div>
@@ -587,45 +590,63 @@
      */
     let deferredInstallPrompt = null;
 
-    function initPWAFeatures() {
-      // Generate Apple Touch Icon PNG for iOS Home Screen
-      const svgIcon = `
+    // Minimalist full-bleed geometric crossword icon (PocketLedger / WealthLedger style)
+    function getAppIconSvg() {
+      return `
         <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-          <defs>
-            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f97316"/>
-              <stop offset="100%" stop-color="#f59e0b"/>
-            </linearGradient>
-          </defs>
-          <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-          <g fill="#ffffff" font-family="Arial, sans-serif" font-weight="bold" font-size="96" text-anchor="middle">
-            <rect x="96" y="96" width="96" height="96" rx="20" fill="rgba(255,255,255,0.95)"/>
-            <text x="144" y="176" fill="#d97706">W</text>
-            <rect x="208" y="96" width="96" height="96" rx="20" fill="rgba(255,255,255,0.95)"/>
-            <text x="256" y="176" fill="#d97706">O</text>
-            <rect x="320" y="96" width="96" height="96" rx="20" fill="rgba(255,255,255,0.95)"/>
-            <text x="368" y="176" fill="#d97706">R</text>
-            <rect x="208" y="208" width="96" height="96" rx="20" fill="rgba(255,255,255,0.95)"/>
-            <text x="256" y="288" fill="#10b981">D</text>
-            <rect x="208" y="320" width="96" height="96" rx="20" fill="rgba(255,255,255,0.95)"/>
-            <text x="256" y="400" fill="#d97706">S</text>
+          <rect width="512" height="512" fill="#d97706"/>
+          <g>
+            <!-- Top tile -->
+            <rect x="217" y="125" width="78" height="78" rx="16" fill="#f1f5f9"/>
+            <!-- Left tile -->
+            <rect x="125" y="217" width="78" height="78" rx="16" fill="#f1f5f9"/>
+            <!-- Right tile -->
+            <rect x="309" y="217" width="78" height="78" rx="16" fill="#f1f5f9"/>
+            <!-- Bottom tile -->
+            <rect x="217" y="309" width="78" height="78" rx="16" fill="#f1f5f9"/>
+            <!-- Center emerald accent intersection tile -->
+            <rect x="217" y="217" width="78" height="78" rx="16" fill="#10b981"/>
           </g>
         </svg>
       `.trim();
+    }
 
-      const svgDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
-
+    function renderIconToPngDataUrl(size, callback) {
+      const svgDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(getAppIconSvg());
       const canvas = document.createElement("canvas");
-      canvas.width = 512;
-      canvas.height = 512;
+      canvas.width = size;
+      canvas.height = size;
       const ctx = canvas.getContext("2d");
       const img = new Image();
       img.onload = () => {
-        ctx.drawImage(img, 0, 0, 512, 512);
-        const appleLink = document.getElementById("appleTouchIconLink");
-        if (appleLink) appleLink.href = canvas.toDataURL("image/png");
+        ctx.drawImage(img, 0, 0, size, size);
+        callback(canvas.toDataURL("image/png"));
       };
       img.src = svgDataUrl;
+    }
+
+    function downloadPngIconsForGithub() {
+      [192, 512].forEach((size, idx) => {
+        setTimeout(() => {
+          renderIconToPngDataUrl(size, (dataUrl) => {
+            const a = document.createElement("a");
+            a.href = dataUrl;
+            a.download = `icon-${size}.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+          });
+        }, idx * 250);
+      });
+      showFeedback("Downloading icon-192.png & icon-512.png!", "success");
+    }
+
+    function initPWAFeatures() {
+      // Generate Apple Touch Icon PNG for iOS Home Screen
+      renderIconToPngDataUrl(512, (pngUrl) => {
+        const appleLink = document.getElementById("appleTouchIconLink");
+        if (appleLink) appleLink.href = pngUrl;
+      });
 
       // Register real static Service Worker file (required by Chrome for PWA installability)
       if ("serviceWorker" in navigator) {
@@ -1459,14 +1480,17 @@
       const count = letters.length;
       if (count === 0) return;
 
-      const wheelSize = wheelEl.offsetWidth || 248;
-      const center = wheelSize / 2;
-      const radius = wheelSize * 0.34;
+      // Use clientWidth/clientHeight (padding box) so nodes align with #wheelNodesLayer & #wheelSvg
+      const wheelWidth = wheelEl.clientWidth || 240;
+      const wheelHeight = wheelEl.clientHeight || 240;
+      const centerX = wheelWidth / 2;
+      const centerY = wheelHeight / 2;
+      const radius = Math.min(wheelWidth, wheelHeight) * 0.35;
 
       letters.forEach((char, idx) => {
         const angle = (idx / count) * (Math.PI * 2) - Math.PI / 2;
-        const x = center + radius * Math.cos(angle);
-        const y = center + radius * Math.sin(angle);
+        const x = centerX + radius * Math.cos(angle);
+        const y = centerY + radius * Math.sin(angle);
 
         const node = document.createElement("div");
         node.className = "wheel-node";
@@ -1562,8 +1586,8 @@
     function getRelativeWheelCoords(clientX, clientY) {
       const rect = wheelEl.getBoundingClientRect();
       return {
-        x: clientX - rect.left,
-        y: clientY - rect.top
+        x: clientX - rect.left - wheelEl.clientLeft,
+        y: clientY - rect.top - wheelEl.clientTop
       };
     }
 
@@ -2022,6 +2046,7 @@
     };
     document.getElementById("closeInstallModalBtn").addEventListener("click", closeInstallModal);
     document.getElementById("doneInstallModalBtn").addEventListener("click", closeInstallModal);
+    document.getElementById("downloadIconsBtn").addEventListener("click", downloadPngIconsForGithub);
 
     window.addEventListener("resize", () => {
       renderGrid();
@@ -2052,6 +2077,11 @@
         saveGameState();
         renderAll();
       }
+      // Recalculate grid & wheel positions after initial CSS layout settles
+      requestAnimationFrame(() => {
+        renderGrid();
+        renderWheel();
+      });
     });
   </script>
 </body>
