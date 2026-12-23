@@ -491,7 +491,7 @@
         </button>
       </div>
       <p class="text-xs text-stone-500 mb-3">
-        Valid English words formed from the wheel that aren't in the crossword grid count as Bonus Words. Every <strong>3 bonus words</strong> earns <strong>+1 Hint</strong>!
+        Valid English words formed from the wheel that match an expected puzzle word length (but aren't on the grid) count as Bonus Words. Every <strong>3 bonus words</strong> earns <strong>+1 Hint</strong>!
       </p>
       <div class="mb-3 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-bold text-amber-900">
         <span>Progress to next bonus hint:</span>
@@ -1785,6 +1785,14 @@
         return;
       }
 
+      // Only accept/award words whose length is actually expected in the current puzzle
+      const expectedLengths = new Set(gameState.targetWords.map(t => t.word.length));
+      if (!expectedLengths.has(clean.length)) {
+        showFeedback(`No ${clean.length}-letter words in this puzzle!`, "warning");
+        triggerShakeBanner();
+        return;
+      }
+
       const targetMatch = gameState.targetWords.find(t => t.word === clean);
       if (targetMatch) {
         if (targetMatch.found) {
@@ -2064,7 +2072,6 @@
       if (restored) {
         renderAll();
       } else {
-        // Render an instant offline puzzle immediately so the UI is never empty
         const initialOffline = buildOfflinePuzzleSync(gameState.difficulty);
         gameState.rootWord = initialOffline.rootWord;
         gameState.wheelLetters = shuffleArray(initialOffline.rootWord.split(""));
@@ -2075,11 +2082,6 @@
         saveGameState();
         renderAll();
       }
-      // Recalculate grid & wheel positions after initial CSS layout settles
-      requestAnimationFrame(() => {
-        renderGrid();
-        renderWheel();
-      });
     });
   </script>
 </body>
