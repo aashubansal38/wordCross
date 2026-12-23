@@ -645,7 +645,7 @@
             <div class="font-bold text-sm text-stone-800 flex items-center gap-1.5">
               <i class="fa-solid fa-code-branch text-sky-500"></i>
               <span>App Version</span>
-              <span id="settingsVersionBadge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold">v2026.12.23.06</span>
+              <span id="settingsVersionBadge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold">v2026.12.23.07</span>
             </div>
             <p id="updateCheckStatus" class="text-xs text-stone-500 mt-0.5">
               WordCross PWA • Synced offline &amp; live
@@ -676,7 +676,7 @@
       </p>
 
       <div class="my-4 p-3 rounded-2xl bg-sky-50/80 border border-sky-200 flex items-center justify-center gap-3 text-xs font-bold">
-        <span class="px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-stone-600" id="updateCurrentVerText">v2026.12.23.06</span>
+        <span class="px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-stone-600" id="updateCurrentVerText">v2026.12.23.07</span>
         <i class="fa-solid fa-arrow-right text-sky-500"></i>
         <span class="px-2.5 py-1 rounded-lg bg-sky-600 text-white" id="updateLatestVerText">Latest</span>
       </div>
@@ -772,7 +772,7 @@
       </div>
 
       <!-- Stats Grid -->
-      <div class="grid grid-cols-3 gap-2 mb-6">
+      <div class="grid grid-cols-3 gap-2 mb-4">
         <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200">
           <div id="modalStat1Label" class="text-[11px] font-bold text-stone-400 uppercase">Words</div>
           <div id="modalWordsCount" class="font-game text-xl font-bold text-stone-800">0</div>
@@ -784,6 +784,23 @@
         <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200">
           <div id="modalStat3Label" class="text-[11px] font-bold text-stone-400 uppercase">Total Hints</div>
           <div id="modalHintsCount" class="font-game text-xl font-bold text-emerald-600">0</div>
+        </div>
+      </div>
+
+      <!-- Next Level Complexity Selector -->
+      <div class="mb-4 p-2.5 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-2 text-left">
+        <div class="flex items-center gap-1.5 text-xs font-bold text-stone-700 shrink-0">
+          <i class="fa-solid fa-sliders text-orange-500"></i>
+          <span>Next Complexity</span>
+        </div>
+        <div class="relative flex-1 max-w-[175px]">
+          <select id="modalDifficultySelect" aria-label="Next Puzzle Complexity"
+            class="w-full appearance-none bg-white border-2 border-stone-200 hover:border-orange-300 text-stone-700 font-bold text-xs rounded-xl pl-2.5 pr-7 py-1.5 focus:outline-none focus:border-orange-500 cursor-pointer transition">
+            <option value="easy">Easy (3–4 Letters)</option>
+            <option value="medium">Medium (5–6 Letters)</option>
+            <option value="hard">Hard (7–8 Letters)</option>
+          </select>
+          <i class="fa-solid fa-chevron-down text-[10px] text-stone-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
         </div>
       </div>
 
@@ -882,7 +899,7 @@
 
       <!-- Version & Player ID footer -->
       <div class="mt-3 pt-2 border-t border-stone-100 text-[10px] text-stone-400 text-center">
-        <span id="mpVersionText">Live Sync v2026.12.23.06 • Room codes start with E, H, or C</span>
+        <span id="mpVersionText">Live Sync v2026.12.23.07 • Room codes start with E, H, or C</span>
         <div id="mpUserIdFooter" class="hidden mt-0.5 break-all"></div>
       </div>
     </div>
@@ -1047,7 +1064,7 @@
      * 0. PROGRESSIVE WEB APP (PWA), VERSIONING & STARTUP UPDATE CHECK
      * ============================================================================
      */
-    const APP_VERSION = "v2026.12.23.06";
+    const APP_VERSION = "v2026.12.23.07";
     let deferredInstallPrompt = null;
     let swRegistration = null;
     let pendingLatestVersion = null;
@@ -2332,6 +2349,8 @@
       p2Name: "Player 2",
       p1Score: 0,
       p2Score: 0,
+      p1Hints: 3,
+      p2Hints: 3,
       p1Online: false,
       p2Online: false,
       opponentLastSeen: 0,
@@ -2437,6 +2456,8 @@
         p2Name: mpSession.p2Name,
         p1Score: mpSession.p1Score,
         p2Score: mpSession.p2Score,
+        p1Hints: mpSession.p1Hints,
+        p2Hints: mpSession.p2Hints,
         p1Online: mpSession.p1Online,
         p2Online: mpSession.p2Online,
         rootWord: gameState.rootWord,
@@ -2634,6 +2655,8 @@
       mpSession.p2Name = roomData.p2Name || "Player 2";
       mpSession.p1Score = roomData.p1Score || 0;
       mpSession.p2Score = roomData.p2Score || 0;
+      if (typeof roomData.p1Hints === "number") mpSession.p1Hints = roomData.p1Hints;
+      if (typeof roomData.p2Hints === "number") mpSession.p2Hints = roomData.p2Hints;
 
       if (mpSession.role === "p1" && roomData.p2Online) {
         mpSession.p2Online = true;
@@ -2680,6 +2703,8 @@
             showFeedback(`${oppName} solved "${ev.word}"!`, "info");
           } else if (ev.type === "bonus") {
             showFeedback(`${oppName} found bonus "${ev.word}"!`, "bonus");
+          } else if (ev.type === "hint") {
+            showFeedback(`${oppName} used a hint!`, "info");
           }
         }
       }
@@ -2772,9 +2797,54 @@
         return;
       }
 
+      if (action.type === "hint" && action.role !== mpSession.role) {
+        if (action.coord && !gameState.revealedCells[action.coord]) {
+          gameState.revealedCells[action.coord] = "hint";
+          if (action.role === "p1") mpSession.p1Hints = Math.max(0, mpSession.p1Hints - 1);
+          else mpSession.p2Hints = Math.max(0, mpSession.p2Hints - 1);
+
+          const animatedSet = new Set([action.coord]);
+          let completedWordByHint = null;
+          for (const item of gameState.targetWords) {
+            if (item.found) continue;
+            let allCellsFilled = true;
+            for (let i = 0; i < item.word.length; i++) {
+              const r = item.dir === "H" ? item.row : item.row + i;
+              const c = item.dir === "H" ? item.col + i : item.col;
+              if (!gameState.revealedCells[`${r},${c}`]) {
+                allCellsFilled = false;
+                break;
+              }
+            }
+            if (allCellsFilled) {
+              item.found = true;
+              item.foundBy = action.role;
+              completedWordByHint = item.word;
+              for (let i = 0; i < item.word.length; i++) {
+                const r = item.dir === "H" ? item.row : item.row + i;
+                const c = item.dir === "H" ? item.col + i : item.col;
+                const k = `${r},${c}`;
+                gameState.revealedCells[k] = action.role === "p2" ? "p2" : "word";
+                animatedSet.add(k);
+              }
+            }
+          }
+
+          const oppName = action.role === "p1" ? mpSession.p1Name : mpSession.p2Name;
+          showFeedback(`${oppName} used a hint!`, "info");
+          if (completedWordByHint) showWordMeaning(completedWordByHint);
+          renderGrid(animatedSet, "anim-hint");
+          updateStatsUI();
+          updateMpScoreboardUI();
+          if (mpSession.role === "p1") publishAuthoritativeMpState();
+          checkLevelCompletion();
+        }
+        return;
+      }
+
       if (action.type === "next_round") {
         if (mpSession.role === "p1" && action.role === "p2") {
-          startNextMpRound();
+          startNextMpRound(action.difficulty || gameState.difficulty);
         }
       }
     }
@@ -2805,6 +2875,8 @@
         mpSession.p2Name = "Waiting...";
         mpSession.p1Score = 0;
         mpSession.p2Score = 0;
+        mpSession.p1Hints = 3;
+        mpSession.p2Hints = 3;
         mpSession.p1Online = true;
         mpSession.p2Online = false;
 
@@ -2965,17 +3037,22 @@
       }
     }
 
-    async function startNextMpRound() {
+    async function startNextMpRound(requestedDifficulty = gameState.difficulty) {
       if (!mpSession.active) return;
+      const nextDiff = DIFFICULTY_CONFIG[requestedDifficulty] ? requestedDifficulty : gameState.difficulty;
+
       if (mpSession.role === "p2" && mpSession.transport === "mqtt") {
-        publishMqttMsg("action", { type: "next_round", role: "p2", ts: Date.now() });
+        publishMqttMsg("action", { type: "next_round", role: "p2", difficulty: nextDiff, ts: Date.now() });
         showFeedback("Starting next round...", "info");
         return;
       }
 
-      const board = await buildPuzzleDataAsync(gameState.difficulty);
+      gameState.difficulty = nextDiff;
+      const board = await buildPuzzleDataAsync(nextDiff);
       mpSession.round += 1;
       mpSession.status = "playing";
+      mpSession.p1Hints += 1;
+      mpSession.p2Hints += 1;
       isLevelCompleting = false;
       clearPostSolveNextButton();
       resetMeaningBar();
@@ -3062,21 +3139,29 @@
     const feedbackToast = document.getElementById("feedbackToast");
 
     function computeResponsiveCellSize() {
-      const cols = Math.max(gameState.cols, 4);
-      const rows = Math.max(gameState.rows, 4);
+      const cols = Math.max(gameState.cols, 1);
+      const rows = Math.max(gameState.rows, 1);
       const wrapper = document.getElementById("gridWrapper");
-      const availW = (wrapper && wrapper.clientWidth > 60) ? wrapper.clientWidth - 20 : Math.min(440, window.innerWidth - 36);
-      const availH = (wrapper && wrapper.clientHeight > 60) ? wrapper.clientHeight - 16 : window.innerHeight * 0.42;
+      const availW = (wrapper && wrapper.clientWidth > 40) ? wrapper.clientWidth - 10 : Math.min(440, window.innerWidth - 28);
+      const availH = (wrapper && wrapper.clientHeight > 40) ? wrapper.clientHeight - 8 : window.innerHeight * 0.38;
 
-      const sizeByWidth = Math.floor((availW - 22 - (cols - 1) * 4) / cols);
-      const sizeByHeight = Math.floor((availH - 22 - (rows - 1) * 4) / rows);
+      // Account for board padding (16px) + border (4px) + cell gaps
+      const estGap = (cols > 9 || rows > 9) ? 2 : 4;
+      const estPad = (cols > 9 || rows > 9) ? 14 : 20;
+
+      const sizeByWidth = Math.floor((availW - estPad - (cols - 1) * estGap) / cols);
+      const sizeByHeight = Math.floor((availH - estPad - (rows - 1) * estGap) / rows);
       const rawSize = Math.min(sizeByWidth, sizeByHeight);
-      return Math.max(24, Math.min(46, rawSize));
+      return Math.max(14, Math.min(46, rawSize));
     }
 
     function renderGrid(animatedCells = new Set(), animClass = "anim-pop") {
       if (!gridEl) return;
       const cellSize = computeResponsiveCellSize();
+      const gapSize = cellSize <= 22 ? 2 : 4;
+      const padSize = cellSize <= 22 ? 5 : 8;
+      gridEl.style.gap = `${gapSize}px`;
+      gridEl.style.padding = `${padSize}px`;
       gridEl.style.setProperty("--cell-size", `${cellSize}px`);
       gridEl.style.gridTemplateColumns = `repeat(${gameState.cols}, ${cellSize}px)`;
       gridEl.style.gridTemplateRows = `repeat(${gameState.rows}, ${cellSize}px)`;
@@ -3182,11 +3267,14 @@
         if (resumeBadge) resumeBadge.textContent = `Level ${gameState.level}`;
       }
 
-      document.getElementById("hintCountDisplay").textContent = gameState.hints;
+      const activeHints = mpSession.active
+        ? (mpSession.role === "p1" ? mpSession.p1Hints : mpSession.p2Hints)
+        : gameState.hints;
+      document.getElementById("hintCountDisplay").textContent = activeHints;
       const hintBtn = document.getElementById("hintBtn");
       if (hintBtn) {
-        hintBtn.disabled = mpSession.active || gameState.hints <= 0;
-        hintBtn.classList.toggle("opacity-40", mpSession.active);
+        hintBtn.disabled = activeHints <= 0;
+        hintBtn.classList.remove("opacity-40");
       }
 
       document.getElementById("bonusCountDisplay").textContent = gameState.bonusWords.length;
@@ -3551,12 +3639,14 @@
     }
 
     function useHint() {
-      if (mpSession.active) {
-        showFeedback("Hints are disabled in 2-Player Live mode!", "warning");
-        return;
-      }
-      if (gameState.hints <= 0) {
-        showFeedback("No hints left! Solve a puzzle or find 10 bonus words.", "warning");
+      if (isLevelCompleting) return;
+
+      const availableHints = mpSession.active
+        ? (mpSession.role === "p1" ? mpSession.p1Hints : mpSession.p2Hints)
+        : gameState.hints;
+
+      if (availableHints <= 0) {
+        showFeedback("No hints left! Complete this round to earn +1 hint.", "warning");
         return;
       }
 
@@ -3580,7 +3670,12 @@
 
       const randomCoord = unrevealedCoords[Math.floor(Math.random() * unrevealedCoords.length)];
       gameState.revealedCells[randomCoord] = "hint";
-      gameState.hints -= 1;
+      if (mpSession.active) {
+        if (mpSession.role === "p1") mpSession.p1Hints = Math.max(0, mpSession.p1Hints - 1);
+        else mpSession.p2Hints = Math.max(0, mpSession.p2Hints - 1);
+      } else {
+        gameState.hints -= 1;
+      }
 
       const animatedSet = new Set([randomCoord]);
       let completedWordByHint = null;
@@ -3599,28 +3694,44 @@
         }
         if (allCellsFilled) {
           item.found = true;
+          item.foundBy = mpSession.active ? mpSession.role : "p1";
           completedWordByHint = item.word;
           for (let i = 0; i < item.word.length; i++) {
             const r = item.dir === "H" ? item.row : item.row + i;
             const c = item.dir === "H" ? item.col + i : item.col;
             const k = `${r},${c}`;
-            gameState.revealedCells[k] = "word";
+            gameState.revealedCells[k] = (mpSession.active && mpSession.role === "p2") ? "p2" : "word";
             animatedSet.add(k);
           }
         }
       }
 
+      if (mpSession.active) {
+        const ev = { id: `${Date.now()}_${Math.random()}`, type: "hint", word: completedWordByHint || "", byRole: mpSession.role };
+        if (mpSession.transport === "mqtt") {
+          publishMqttMsg("action", { type: "hint", coord: randomCoord, role: mpSession.role, ts: Date.now() });
+          if (mpSession.role === "p1") publishAuthoritativeMpState(ev);
+        } else if (mpSession.transport === "cloud") {
+          publishAuthoritativeMpState(ev);
+        }
+      } else {
+        saveGameState();
+      }
+
       showFeedback("Hint used! 1 letter revealed.", "info");
       if (completedWordByHint) showWordMeaning(completedWordByHint);
-      saveGameState();
       renderGrid(animatedSet, "anim-hint");
       updateStatsUI();
+      updateMpScoreboardUI();
       checkLevelCompletion();
     }
 
     function openLevelCompleteModal() {
       clearPostSolveNextButton();
       if (!isLevelCompleting) return;
+
+      const modalDiffSelect = document.getElementById("modalDifficultySelect");
+      if (modalDiffSelect) modalDiffSelect.value = gameState.difficulty;
 
       if (mpSession.active) {
         const myScore = mpSession.role === "p1" ? mpSession.p1Score : mpSession.p2Score;
@@ -3781,18 +3892,31 @@
     document.getElementById("difficultySelect").addEventListener("change", e => {
       const selectedDiff = e.target.value;
       gameState.difficulty = selectedDiff;
+      const modalDiff = document.getElementById("modalDifficultySelect");
+      if (modalDiff) modalDiff.value = selectedDiff;
       saveGameState();
       updateStatsUI();
+    });
+
+    document.getElementById("modalDifficultySelect").addEventListener("change", e => {
+      const selectedDiff = e.target.value;
+      gameState.difficulty = selectedDiff;
+      const homeDiff = document.getElementById("difficultySelect");
+      if (homeDiff) homeDiff.value = selectedDiff;
+      if (!mpSession.active) saveGameState();
     });
 
     document.getElementById("nextPuzzleBtn").addEventListener("click", () => {
       const modal = document.getElementById("levelCompleteModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
+      const modalDiffEl = document.getElementById("modalDifficultySelect");
+      const chosenDiff = modalDiffEl ? modalDiffEl.value : gameState.difficulty;
+      gameState.difficulty = chosenDiff;
       if (mpSession.active) {
-        startNextMpRound();
+        startNextMpRound(chosenDiff);
       } else {
-        generateNewPuzzle(gameState.difficulty, true);
+        generateNewPuzzle(chosenDiff, true);
       }
     });
 
@@ -3948,6 +4072,21 @@
         updateSelectionVisuals();
       }
     });
+
+    if (typeof ResizeObserver !== "undefined") {
+      const gridWrapperEl = document.getElementById("gridWrapper");
+      if (gridWrapperEl) {
+        let gridResizeRaf = null;
+        const gridResizeObserver = new ResizeObserver(() => {
+          if (activeScreen !== "game") return;
+          if (gridResizeRaf) cancelAnimationFrame(gridResizeRaf);
+          gridResizeRaf = requestAnimationFrame(() => {
+            renderGrid();
+          });
+        });
+        gridResizeObserver.observe(gridWrapperEl);
+      }
+    }
 
     window.addEventListener("DOMContentLoaded", () => {
       loadAppSettings();
