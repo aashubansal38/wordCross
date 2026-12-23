@@ -462,9 +462,9 @@
       <section id="wheelSection" class="w-full lg:w-[360px] flex flex-col items-center justify-center pb-2 lg:pb-0 shrink-0" aria-label="Letter Wheel Controls">
         
         <!-- Concise Word Meaning / Synonym Bar (Toggleable in Settings) -->
-        <div id="wordMeaningBar" class="hidden w-full max-w-sm mb-1.5 px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200/90 shadow-sm flex items-center gap-2 text-left">
+        <div id="wordMeaningBar" class="hidden w-full max-w-md mb-1.5 px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200/90 shadow-sm flex items-center gap-2 text-left overflow-hidden">
           <i class="fa-solid fa-book-open text-amber-600 text-xs shrink-0"></i>
-          <p id="wordMeaningText" class="text-[11px] sm:text-xs text-stone-700 leading-snug truncate">
+          <p id="wordMeaningText" class="flex-1 min-w-0 text-xs text-stone-700 leading-snug whitespace-nowrap overflow-hidden">
             Form a word to see its meaning or synonym.
           </p>
         </div>
@@ -990,63 +990,66 @@
     // 2. HYBRID LIVE DICTIONARY CACHE & ONLINE VALIDATOR
     // ----------------------------------------------------------------------------
     const LIVE_CACHE_STORAGE_KEY = "wordcross_live_dict_cache_v4";
-    const MEANINGS_CACHE_STORAGE_KEY = "wordcross_meanings_cache_v1";
+    const MEANINGS_CACHE_STORAGE_KEY = "wordcross_meanings_cache_v2";
     let liveDictCache = {};
     let wordMeaningsCache = {};
 
     // Compact offline mini-glossary for instant offline learning
     const OFFLINE_MINI_GLOSSARY = {
       TRACE: "a mark, sign, or faint outline left behind",
-      CRATE: "a sturdy wooden or plastic box for shipping",
+      CRATE: "a sturdy box for shipping goods",
       REACT: "to respond to an action or event",
       CATER: "to provide food or satisfy a need",
       STARE: "to look steadily and intently",
       TEARS: "drops of salty liquid from the eyes",
       RATES: "measures, speeds, or prices per unit",
       EARTH: "our planet, or soil and ground",
-      HEART: "the organ that pumps blood; core or center",
+      HEART: "the organ that pumps blood; core center",
       STEAM: "water vapor produced by boiling",
       STONE: "hard solid mineral matter; a rock",
-      TRAIN: "connected rail cars, or to practice a skill",
-      PLANT: "a living green organism, or to place in soil",
+      TRAIN: "connected rail cars, or to practice",
+      PLANT: "a living green organism, or to sow",
       SPEAR: "a long weapon with a pointed tip",
-      CRANE: "a tall lifting machine or long-legged bird",
-      SLATE: "a fine-grained gray rock; a list of candidates",
-      DREAM: "images during sleep, or a cherished goal",
-      SPARK: "a tiny fiery particle; a sudden flash",
-      CROWN: "a royal headpiece, or the top of something",
-      STAR: "a glowing celestial body, or a lead performer",
-      TEAM: "a group working together toward a goal",
-      CARE: "attention, concern, or looking after someone",
+      CRANE: "a lifting machine or tall wading bird",
+      SLATE: "a fine-grained gray rock",
+      DREAM: "images during sleep, or a goal",
+      SPARK: "a tiny fiery particle or flash",
+      CROWN: "a royal headpiece or top of something",
+      STAR: "a glowing celestial body",
+      TEAM: "a group working together",
+      CARE: "attention, concern, or looking after",
       LATE: "arriving after the expected time",
       PART: "a piece or portion of a whole",
-      TONE: "the quality of a sound, voice, or color",
-      READ: "to look at and understand written words",
-      SALE: "the exchange of goods for money; a discount",
+      TONE: "the quality of a sound or color",
+      READ: "to understand written words",
+      SALE: "the exchange of goods for money",
       RACE: "a contest of speed",
-      ACRE: "a unit of land area (4,840 sq yards)",
+      ACRE: "a unit of land area",
       CART: "a wheeled vehicle for carrying loads",
-      CAST: "to throw, shape in a mold, or actors in a show",
+      CAST: "to throw, or actors in a show",
       RATE: "a speed, frequency, or charge",
       TEAR: "to rip apart, or a drop from the eye",
       SEAT: "a place to sit",
-      EAST: "the compass direction where the sun rises",
+      EAST: "the direction where the sun rises",
       TALE: "a story or imaginative narrative",
-      SEAL: "to close tightly, or a marine mammal",
-      PLAN: "a detailed proposal for doing something",
+      SEAL: "to close tightly, or a sea mammal",
+      PLAN: "a detailed proposal for action",
       TIME: "the ongoing progression of events",
-      NOTE: "a brief written record or musical pitch",
-      MASTER: "a skilled expert, or to learn completely",
-      STREAM: "a small narrow river or continuous flow",
-      PLANET: "a large celestial body orbiting a star",
-      GARDEN: "a plot of ground for growing plants",
+      NOTE: "a brief written record or pitch",
+      MUG: "a large cup for hot drinks",
+      GUM: "chewy sweet or tissue around teeth",
+      SUM: "the total result of adding numbers",
+      MASTER: "a skilled expert",
+      STREAM: "a small narrow river or flow",
+      PLANET: "a large body orbiting a star",
+      GARDEN: "a plot for growing plants",
       CASTLE: "a large fortified historic building",
       SILVER: "a shiny precious grayish-white metal",
-      SPRING: "the season after winter, or a coiled wire",
-      BRIDGE: "a structure built to cross an obstacle",
-      FOREST: "a large area covered chiefly with trees",
-      MARKET: "a place where goods are bought and sold",
-      TRAVEL: "to journey from one place to another",
+      SPRING: "the season after winter, or a coil",
+      BRIDGE: "a structure built to cross a gap",
+      FOREST: "a large area covered with trees",
+      MARKET: "a place where goods are traded",
+      TRAVEL: "to journey from place to place",
       WONDER: "a feeling of amazement or curiosity"
     };
 
@@ -1072,13 +1075,69 @@
       } catch (e) {}
     }
 
+    // Extracts a complete, clean core meaning so it fits on a single line without ellipsis
     function formatShortMeaning(rawText) {
       if (!rawText) return "";
-      let clean = rawText.replace(/^[a-z]+\t/i, "").replace(/\s+/g, " ").trim();
-      if (clean.length > 82) {
-        clean = clean.slice(0, 79).replace(/\s+\S*$/, "") + "…";
+      let clean = rawText
+        .replace(/^[a-z]+\t/i, "")
+        .replace(/\s*\([^)]*\)/g, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/[.]+$/, "");
+
+      if (clean.includes(";")) {
+        const firstPart = clean.split(";")[0].trim();
+        if (firstPart.length >= 10) clean = firstPart;
       }
-      return clean;
+
+      if (clean.length > 46) {
+        const trimmedClause = clean
+          .replace(/,\s*(usually|especially|typically|often|particularly|commonly|generally|used|having|consisting|made|such as|as in|for example|e\.g\.|which|that|or as)\b.*$/i, "")
+          .trim();
+        if (trimmedClause.length >= 12) clean = trimmedClause;
+      }
+
+      if (clean.length > 52) {
+        const commaIdx = clean.indexOf(",");
+        if (commaIdx >= 16 && commaIdx <= 52) {
+          clean = clean.slice(0, commaIdx).trim();
+        }
+      }
+
+      if (clean.length > 56) {
+        const orIdx = clean.indexOf(" or ");
+        if (orIdx >= 16 && orIdx <= 52) {
+          clean = clean.slice(0, orIdx).trim();
+        }
+      }
+
+      return clean.replace(/[,;:\-]+$/, "").trim();
+    }
+
+    function pickBestConciseMeaning(rawDefs) {
+      const formatted = rawDefs
+        .filter(d => d && !isProperNounDefinition(d))
+        .map(d => formatShortMeaning(d))
+        .filter(d => d.length >= 4);
+
+      if (formatted.length === 0) return "";
+      // Prefer a complete, natural definition that fits comfortably in one line
+      const ideal = formatted.find(d => d.length >= 10 && d.length <= 44);
+      if (ideal) return ideal;
+      formatted.sort((a, b) => a.length - b.length);
+      return formatted[0];
+    }
+
+    // Dynamically scales font size slightly if needed so the full meaning stays on 1 line
+    function fitMeaningToOneLine() {
+      const textEl = document.getElementById("wordMeaningText");
+      if (!textEl) return;
+      let fontSize = window.innerWidth >= 640 ? 12 : 11.5;
+      textEl.style.fontSize = `${fontSize}px`;
+      while (textEl.scrollWidth > textEl.clientWidth && fontSize > 8.5) {
+        fontSize -= 0.5;
+        textEl.style.fontSize = `${fontSize}px`;
+      }
     }
 
     // Rejects definitions that only describe cities, places, people's names, or brands
@@ -1098,28 +1157,28 @@
       if (OFFLINE_MINI_GLOSSARY[upper]) return OFFLINE_MINI_GLOSSARY[upper];
       if (!isInternetAvailable()) return null;
 
-      // Primary: Free Dictionary API (short common-word definition)
+      // Primary: Free Dictionary API (pick the cleanest complete single-line definition)
       try {
         const res = await fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`, 2400);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data)) {
+            const candidateDefs = [];
             for (const entry of data) {
               if (!Array.isArray(entry.meanings)) continue;
               for (const m of entry.meanings) {
                 if ((m.partOfSpeech || "").toLowerCase() === "proper noun") continue;
                 if (!Array.isArray(m.definitions)) continue;
                 for (const d of m.definitions) {
-                  if (d && d.definition && !isProperNounDefinition(d.definition)) {
-                    const def = formatShortMeaning(d.definition);
-                    if (def) {
-                      wordMeaningsCache[upper] = def;
-                      saveMeaningsCache();
-                      return def;
-                    }
-                  }
+                  if (d && d.definition) candidateDefs.push(d.definition);
                 }
               }
+            }
+            const best = pickBestConciseMeaning(candidateDefs);
+            if (best) {
+              wordMeaningsCache[upper] = best;
+              saveMeaningsCache();
+              return best;
             }
           }
         }
@@ -1132,14 +1191,11 @@
           const data = await res.json();
           const entry = Array.isArray(data) ? data[0] : null;
           if (entry && !(Array.isArray(entry.tags) && entry.tags.includes("prop")) && Array.isArray(entry.defs)) {
-            const validDef = entry.defs.find(d => !isProperNounDefinition(d));
-            if (validDef) {
-              const def = formatShortMeaning(validDef);
-              if (def) {
-                wordMeaningsCache[upper] = def;
-                saveMeaningsCache();
-                return def;
-              }
+            const best = pickBestConciseMeaning(entry.defs);
+            if (best) {
+              wordMeaningsCache[upper] = best;
+              saveMeaningsCache();
+              return best;
             }
           }
         }
@@ -1190,6 +1246,7 @@
       } else {
         textEl.innerHTML = `<strong class="text-amber-900">${upper}</strong> — <span class="text-stone-400">valid English word</span>`;
       }
+      requestAnimationFrame(fitMeaningToOneLine);
     }
 
     function resetMeaningBar() {
@@ -1200,6 +1257,7 @@
       if (gameState.settings && gameState.settings.showMeanings) {
         bar.classList.remove("hidden");
         textEl.innerHTML = `<span class="text-stone-400">Form a word to see its meaning or synonym.</span>`;
+        requestAnimationFrame(fitMeaningToOneLine);
       } else {
         bar.classList.add("hidden");
       }
@@ -1274,23 +1332,22 @@
         if (dictRes.ok) {
           const dictData = await dictRes.json();
           if (Array.isArray(dictData) && dictData.length > 0) {
+            const candidateDefs = [];
             for (const entry of dictData) {
               if (!Array.isArray(entry.meanings)) continue;
               for (const m of entry.meanings) {
                 if ((m.partOfSpeech || "").toLowerCase() === "proper noun") continue;
                 if (!Array.isArray(m.definitions)) continue;
                 for (const d of m.definitions) {
-                  if (d && d.definition && !isProperNounDefinition(d.definition)) {
-                    // Cache the verified meaning immediately so it displays instantaneously
-                    const shortDef = formatShortMeaning(d.definition);
-                    if (shortDef) {
-                      wordMeaningsCache[upper] = shortDef;
-                      saveMeaningsCache();
-                    }
-                    return true;
-                  }
+                  if (d && d.definition) candidateDefs.push(d.definition);
                 }
               }
+            }
+            const bestDef = pickBestConciseMeaning(candidateDefs);
+            if (bestDef) {
+              wordMeaningsCache[upper] = bestDef;
+              saveMeaningsCache();
+              return true;
             }
             // Entry exists only as a proper noun (e.g., city, place, or name)
             return false;
@@ -1310,13 +1367,10 @@
             if (!match) return false;
             if (Array.isArray(match.tags) && match.tags.includes("prop")) return false;
             if (!Array.isArray(match.defs) || match.defs.length === 0) return false;
-            const commonDef = match.defs.find(d => !isProperNounDefinition(d));
-            if (commonDef) {
-              const shortDef = formatShortMeaning(commonDef);
-              if (shortDef) {
-                wordMeaningsCache[upper] = shortDef;
-                saveMeaningsCache();
-              }
+            const bestDef = pickBestConciseMeaning(match.defs);
+            if (bestDef) {
+              wordMeaningsCache[upper] = bestDef;
+              saveMeaningsCache();
               return true;
             }
             return false;
@@ -1781,6 +1835,7 @@
       // Recompute responsive grid & wheel coordinates once visible
       requestAnimationFrame(() => {
         renderAll();
+        fitMeaningToOneLine();
       });
     }
 
@@ -2417,6 +2472,7 @@
         requestAnimationFrame(() => {
           renderGrid();
           renderWheel();
+          fitMeaningToOneLine();
         });
       }
     });
@@ -2525,6 +2581,7 @@
         renderGrid();
         renderWheel();
         updateSelectionVisuals();
+        fitMeaningToOneLine();
       }
     });
 
