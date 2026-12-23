@@ -1342,6 +1342,64 @@
       const spinner = document.getElementById("wordCheckingSpinner");
       if (spinner) spinner.classList.remove("hidden");
       try {
+        const liveResult = await checkLiveDictionaryAPI(clean);
+        if (typeof liveResult === "boolean") {
+          liveDictCache[clean] = liveResult;
+          saveLiveDictCache();
+          return liveResult;
+        }
+      } finally {
+        if (spinner) spinner.classList.add("hidden");
+      }
+
+      return false;
+    }
+
+    // ----------------------------------------------------------------------------
+    // 3. MULTISETS & WORD GENERATION HELPERS
+    // ----------------------------------------------------------------------------
+    function getLetterCounts(word) {
+      const counts = {};
+      for (const ch of word) {
+        counts[ch] = (counts[ch] || 0) + 1;
+      }
+      return counts;
+    }
+
+    function canFormFromPool(word, poolCounts) {
+      const needed = {};
+      for (const ch of word) {
+        needed[ch] = (needed[ch] || 0) + 1;
+        if (!poolCounts[ch] || needed[ch] > poolCounts[ch]) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function getValidSubwordsOffline(rootWord) {
+      const poolCounts = getLetterCounts(rootWord);
+      const valid = [];
+      for (const word of OFFLINE_DICTIONARY_SET) {
+        if (word.length >= 3 && word.length <= rootWord.length) {
+          if (canFormFromPool(word, poolCounts)) {
+            valid.push(word);
+          }
+        }
+      }
+      return valid;
+    }
+
+    async function fetchLivePuzzleCandidate(difficulty) {
+      if (!isInternetAvailable()) return null;
+
+      const cfg = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.medium;
+      const targetLen = cfg.rootLenChoices[Math.floor(Math.random() * cfg.rootLenChoices.length)];
+      const alphabet = "ABCDEFGHILMNOPRSTUVW";
+      const seedLetter = alphabet[Math.floor(Math.random() * alphabet.length)];
+      const pattern = `${seedLetter}${"?".repeat(targetLen - 1)}`;
+
+      try {
         const rootRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${pattern}&md=fp&max=60`, 2800);
         if (!rootRes.ok) return null;
         const rootData = await rootRes.json();
@@ -1677,7 +1735,7 @@
       } finally {
         if (newGameBtn) newGameBtn.disabled = false;
         if (newGameIcon) newGameIcon.className = "fa-solid fa-wand-magic-sparkles";
-        if (newGameLabel) newGameLabel.textContent = "New";
+        if (newGameLabel) newGameLabel.textContent = "New Game";
       }
 
       if (incrementLevel) {
