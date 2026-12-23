@@ -19,8 +19,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Font Awesome for crisp UI icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <!-- PeerJS for zero-config WebRTC 2-Player Live rooms on static hosts like GitHub Pages -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- MQTT.js over Secure WebSockets (WSS) for reliable cross-network 2-Player Live rooms -->
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 
   <style>
     :root {
@@ -711,10 +711,16 @@
         <div class="p-4 rounded-2xl bg-sky-50 border-2 border-dashed border-sky-300">
           <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-700 mb-1">Share This Room Code</div>
           <div id="mpGeneratedCodeDisplay" class="font-game text-3xl font-bold tracking-[0.22em] text-stone-900 select-all">------</div>
-          <button id="mpCopyCodeBtn" class="btn-tactile mt-2.5 px-3.5 py-1.5 rounded-xl bg-white border border-sky-300 text-sky-700 font-bold text-xs shadow-sm inline-flex items-center gap-1.5">
-            <i class="fa-regular fa-copy"></i>
-            <span>Copy Code</span>
-          </button>
+          <div class="mt-2.5 flex items-center justify-center gap-2">
+            <button id="mpCopyCodeBtn" class="btn-tactile px-3.5 py-1.5 rounded-xl bg-white border border-sky-300 text-sky-700 font-bold text-xs shadow-sm inline-flex items-center gap-1.5">
+              <i class="fa-regular fa-copy"></i>
+              <span>Copy Code</span>
+            </button>
+            <button id="mpShareLinkBtn" class="btn-tactile px-3.5 py-1.5 rounded-xl bg-sky-600 text-white font-bold text-xs shadow-sm inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-share-nodes"></i>
+              <span>Share Link</span>
+            </button>
+          </div>
         </div>
         <div class="flex items-center justify-center gap-2 text-xs font-bold text-stone-600">
           <i class="fa-solid fa-circle-notch fa-spin text-sky-500"></i>
@@ -1010,7 +1016,7 @@
      */
 
     // ----------------------------------------------------------------------------
-    // 1. EXPANDED EMBEDDED OFFLINE DICTIONARY & ROOT POOLS
+    // 1. EXPANDED EMBEDDED OFFLINE DICTIONARY & ROOT POOLS (NO PLURALS / NO CITIES)
     // ----------------------------------------------------------------------------
     const RAW_DICTIONARY = `
       ACE ACT ADD AGE AGO AID AIM AIR ALE ALL AND ANT ANY APE ARC ARE ARM ART ASH ASK ATE AWE AXE
@@ -1038,26 +1044,26 @@
       YAK YAM YAP YAW YES YET YOU
       ZAP ZEN ZIP ZOO
 
-      ABLE ACHE ACID ACME ACRE ACTS AGED AGES AIDE AIDS AIMS AIRS AIRY AJAR ALLY ALMS ALOE ALSO ALTO AMID ANEW ANTS ARCH AREA ARID ARMS ARMY ARTS ASHY ATOM AUNT AUTO AVID AWAY AXIS
-      BACK BADE BAGS BAIL BAIT BAKE BALD BALE BALL BAND BANE BANG BANK BARE BARK BARN BARS BASE BASH BATH BATS BEAD BEAK BEAM BEAN BEAR BEAT BEDS BEEF BEEN BEER BEES BEET BELL BELT BEND BENT BEST BETA BIAS BIKE BILE BILL BIND BIRD BITE BITS BLOW BLUE BLUR BOAR BOAT BODY BOIL BOLD BOLT BOND BONE BOOK BOOM BOOT BORE BORN BOSS BOTH BOWL BOYS BRAG BRED BREW BRIM BROW BULB BULK BULL BUMP BURN BURY BUSH BUSY BUYS
-      CAGE CAKE CALF CALL CALM CAME CAMP CANE CAPE CARD CARE CARS CART CASE CASH CAST CAVE CELL CENT CHAT CHEF CHEW CHIN CHIP CHOP CITY CLAD CLAM CLAN CLAP CLAW CLAY CLIP CLUB CLUE COAL COAT CODE COIL COIN COLD COME CONE COOK COOL COPE COPY CORD CORE CORK CORN COST COZY CRAB CREW CROP CROW CUBE CULT CURB CURE CURL CUTE
-      DAME DAMP DARE DARK DART DASH DATA DATE DAWN DAYS DEAD DEAF DEAL DEAR DEBT DECK DEED DEEP DEER DEMO DENT DENY DESK DIAL DICE DIET DIME DINE DIRE DIRT DISC DISH DIVE DOCK DOES DOLL DOME DONE DOOM DOOR DOSE DOTE DOWN DRAB DRAG DRAW DREW DRIP DROP DRUG DRUM DUAL DUCK DUEL DUET DULL DUMB DUMP DUNE DUSK DUST DUTY
-      EACH EARL EARN EARS EASE EAST EASY EATS ECHO EDGE EDIT ELSE EMIT ENDS EPIC EVEN EVER EVIL EXAM EXIT EYES
+      ABLE ACHE ACID ACME ACRE AGED AIDE AIRY AJAR ALLY ALOE ALSO ALTO AMID ANEW ARCH AREA ARID ARMY ASHY ATOM AUNT AUTO AVID AWAY AXIS
+      BACK BADE BAIL BAIT BAKE BALD BALE BALL BAND BANE BANG BANK BARE BARK BARN BASE BASH BATH BEAD BEAK BEAM BEAN BEAR BEAT BEEF BEEN BEER BEET BELL BELT BEND BENT BEST BETA BIAS BIKE BILE BILL BIND BIRD BITE BLOW BLUE BLUR BOAR BOAT BODY BOIL BOLD BOLT BOND BONE BOOK BOOM BOOT BORE BORN BOSS BOTH BOWL BRAG BRED BREW BRIM BROW BULB BULK BULL BUMP BURN BURY BUSH BUSY
+      CAGE CAKE CALF CALL CALM CAME CAMP CANE CAPE CARD CARE CART CASE CASH CAST CAVE CELL CENT CHAT CHEF CHEW CHIN CHIP CHOP CITY CLAD CLAM CLAN CLAP CLAW CLAY CLIP CLUB CLUE COAL COAT CODE COIL COIN COLD COME CONE COOK COOL COPE COPY CORD CORE CORK CORN COST COZY CRAB CREW CROP CROW CUBE CULT CURB CURE CURL CUTE
+      DAME DAMP DARE DARK DART DASH DATA DATE DAWN DEAD DEAF DEAL DEAR DEBT DECK DEED DEEP DEER DEMO DENT DENY DESK DIAL DICE DIET DIME DINE DIRE DIRT DISC DISH DIVE DOCK DOLL DOME DONE DOOM DOOR DOSE DOTE DOWN DRAB DRAG DRAW DREW DRIP DROP DRUG DRUM DUAL DUCK DUEL DUET DULL DUMB DUMP DUNE DUSK DUST DUTY
+      EACH EARL EARN EASE EAST EASY ECHO EDGE EDIT ELSE EMIT EPIC EVEN EVER EVIL EXAM EXIT
       FACE FACT FADE FAIL FAIR FAKE FALL FAME FANG FARE FARM FAST FATE FEAR FEAT FEED FEEL FEET FELL FELT FERN FEST FILE FILL FILM FIND FINE FIRE FIRM FISH FIST FIVE FLAG FLAP FLAT FLAW FLEA FLED FLEW FLIP FLOW FOAM FOIL FOLD FOLK FOND FONT FOOD FOOL FOOT FORD FORK FORM FORT FOUL FOUR FREE FROG FROM FUEL FULL FUME FUND FURY FUSE
-      GAIN GALE GAME GANG GATE GAVE GAZE GEAR GENE GIFT GIRL GIVE GLAD GLOW GLUE GOAL GOAT GOES GOLD GOLF GONE GOOD GOWN GRAB GRAY GREW GREY GRID GRIN GRIP GROW GULF GURU
+      GAIN GALE GAME GANG GATE GAVE GAZE GEAR GENE GIFT GIRL GIVE GLAD GLOW GLUE GOAL GOAT GOLD GOLF GONE GOOD GOWN GRAB GRAY GREW GREY GRID GRIN GRIP GROW GULF GURU
       HACK HAIL HAIR HALF HALL HALT HAND HANG HARD HARM HARP HATE HAVE HEAD HEAL HEAP HEAR HEAT HEEL HELD HELL HELP HERB HERD HERE HERO HIDE HIGH HIKE HILL HINT HIRE HOLD HOLE HOLY HOME HOPE HORN HOSE HOST HOUR HUGE HULL HUNG HUNT HURT
       IDEA IDLE IDOL INCH INTO IRON ITEM
       JADE JAIL JAVA JAZZ JEAN JERK JEST JOIN JOKE JUMP JUNE JURY JUST
       KEEN KEEP KEPT KICK KILL KIND KING KISS KITE KNEE KNEW KNIT KNOT KNOW
-      LACE LACK LADY LAID LAKE LAMB LAMP LAND LANE LAST LATE LAWN LEAD LEAF LEAN LEAP LEFT LEND LENS LESS LIAR LICK LIED LIES LIFE LIFT LIKE LIME LINE LINK LION LIST LIVE LOAD LOAN LOCK LOFT LOGS LONE LONG LOOK LOOP LORD LORE LOSE LOSS LOST LOUD LOVE LUCK LUMP LUNG LURE
+      LACE LACK LADY LAID LAKE LAMB LAMP LAND LANE LAST LATE LAWN LEAD LEAF LEAN LEAP LEFT LEND LENS LESS LIAR LICK LIED LIFE LIFT LIKE LIME LINE LINK LION LIST LIVE LOAD LOAN LOCK LOFT LONE LONG LOOK LOOP LORD LORE LOSE LOSS LOST LOUD LOVE LUCK LUMP LUNG LURE
       MADE MAID MAIL MAIN MAKE MALE MALL MANE MANY MARK MASK MASS MATE MAZE MEAL MEAN MEAT MEET MELT MENU MERE MESH MILD MILE MILK MILL MIND MINE MINT MISS MIST MODE MOLD MOOD MOON MORE MOST MOVE MUCH MUST MYTH
       NAIL NAME NEAR NEAT NECK NEED NEST NEWS NEXT NICE NINE NODE NONE NOON NORM NOSE NOTE
-      OATH OBEY ODDS OILS OKAY ONCE ONLY ONTO OPEN ORAL ORES OVAL OVEN OVER
+      OATH OBEY OKAY ONCE ONLY ONTO OPEN ORAL OVAL OVEN OVER
       PACE PACK PAGE PAID PAIN PAIR PALE PALM PANE PARK PART PASS PAST PATH PEAK PEAR PEEL PEER PICK PIER PILE PINE PINK PIPE PLAN PLAY PLOT PLUG PLUS POEM POET POLE POLL POND POOL POOR PORE PORT POSE POST POUR PRAY PREY PULL PUMP PURE PUSH
       QUIT QUIZ
       RACE RACK RAGE RAIL RAIN RAKE RAMP RANG RANK RARE RATE READ REAL REAP REAR REED REEL RELY RENT REST RICE RICH RIDE RING RISE RISK ROAD ROAM ROAR ROBE ROCK ROLE ROLL ROOF ROOM ROOT ROPE ROSE RUIN RULE RUSH RUST
       SAFE SAGE SAID SAIL SAKE SALE SALT SAME SAND SANE SANG SAVE SCAN SEAL SEAM SEAT SEED SEEK SEEM SEEN SELF SELL SEND SENT SHED SHIP SHOP SHOT SHOW SHUT SICK SIDE SIGN SILK SING SINK SITE SIZE SKIN SKIP SLAB SLAM SLAP SLID SLIP SLOW SNAP SNOW SOAK SOAP SOAR SOCK SOFT SOIL SOLD SOLE SOME SONG SOON SORE SORT SOUL SOUR SPAN SPIN SPOT STAR STAY STEM STEP STIR STOP SUCH SUIT SURE SWAN SWIM
-      TAIL TAKE TALE TALK TALL TANK TAPE TASK TEAM TEAR TELL TEND TENT TERM TEST TEXT THAN THAT THEM THEN THEY THIN THIS THUS TIDE TIED TIER TILE TILL TIME TINY TIRE TOAD TOLL TONE TOOK TOOL TOPS TORN TOUR TOWN TRAP TREE TRIM TRIP TRUE TUBE TUNE TURN TWIN TYPE
+      TAIL TAKE TALE TALK TALL TANK TAPE TASK TEAM TEAR TELL TEND TENT TERM TEST TEXT THAN THAT THEM THEN THEY THIN THIS THUS TIDE TIED TIER TILE TILL TIME TINY TIRE TOAD TOLL TONE TOOK TOOL TORN TOUR TOWN TRAP TREE TRIM TRIP TRUE TUBE TUNE TURN TWIN TYPE
       UNIT UPON USED USER
       VAIN VALE VARY VAST VEIL VEIN VERY VEST VIEW VINE VOID VOTE
       WADE WAGE WAIT WAKE WALK WALL WANT WARD WARM WARN WASH WAVE WEAK WEAR WEED WEEK WELL WENT WERE WEST WHAT WHEN WHOM WIDE WIFE WILD WILL WIND WINE WING WIRE WISE WISH WITH WOOD WOOL WORD WORE WORK WORM WORN WRAP
@@ -1066,7 +1072,7 @@
 
       ABODE ABOUT ABOVE ABUSE ACTOR ACUTE ADMIT ADOPT ADULT AFTER AGAIN AGENT AGREE AHEAD ALARM ALBUM ALERT ALIEN ALIGN ALIKE ALIVE ALLOW ALONE ALONG ALTER AMONG ANGEL ANGER ANGLE ANGRY APART APPLE APPLY ARENA ARGUE ARISE ARMOR AROMA ASIDE ASSET AUDIO AUDIT AVOID AWAKE AWARD AWARE
       BADGE BAKER BASIC BEACH BEARD BEAST BEGIN BEING BELOW BENCH BIRTH BLACK BLADE BLAME BLANK BLAST BLEED BLEND BLESS BLIND BLOCK BLOOD BLOOM BOARD BOOST BOOTH BOUND BRAIN BRAND BRAVE BREAD BREAK BREED BRICK BRIDE BRIEF BRING BROAD BROKE BROWN BUILD BUILT BUYER
-      CABIN CABLE CAMEL CANAL CANDY CARRY CATCH CAUSE CHAIN CHAIR CHARM CHART CHASE CHEAP CHECK CHEST CHIEF CHILD CHINA CHOSE CIVIL CLAIM CLASS CLEAN CLEAR CLICK CLIMB CLOCK CLOSE CLOUD COACH COAST COUNT COURT COVER CRAFT CRASH CREAM CRIME CROSS CROWD CROWN CURVE CYCLE
+      CABIN CABLE CAMEL CANAL CANDY CARRY CATCH CAUSE CHAIN CHAIR CHARM CHART CHASE CHEAP CHECK CHEST CHIEF CHILD CHOSE CIVIL CLAIM CLASS CLEAN CLEAR CLICK CLIMB CLOCK CLOSE CLOUD COACH COAST COUNT COURT COVER CRAFT CRASH CREAM CRIME CROSS CROWD CROWN CURVE CYCLE
       DAILY DANCE DEATH DELAY DEPTH DOUBT DOZEN DRAFT DRAIN DRAMA DREAM DRESS DRINK DRIVE
       EAGER EARLY EARTH EIGHT ELITE EMPTY ENEMY ENJOY ENTER ENTRY EQUAL ERROR EVENT EXACT EXIST EXTRA
       FAITH FALSE FAULT FAVOR FEAST FIBER FIELD FIFTH FIGHT FINAL FIRST FLAME FLASH FLEET FLOOR FLOUR FLUID FOCUS FORCE FORTH FOUND FRAME FRESH FRONT FRUIT
@@ -1091,7 +1097,7 @@
 
       ACTION ACTIVE ADVICE AFFORD AGENCY AGENDA ALMOST ALWAYS AMOUNT ANIMAL ANNUAL ANSWER ANYONE APPEAL APPEAR AROUND ARRIVE ARTIST ASPECT ASSIST ASSUME ATTACK ATTEND AUTHOR
       BATTLE BEAUTY BECAME BECOME BEFORE BEHALF BEHIND BELIEF BELONG BETTER BEYOND BORDER BOTTLE BOTTOM BRANCH BREATH BRIDGE BRIGHT BROKEN BUDGET BURDEN
-      CAMERA CANCER CARBON CAREER CASTLE CENTER CHANCE CHANGE CHARGE CHOICE CHOOSE CHURCH CIRCLE CLIENT CLOSED COFFEE COLUMN COMBAT COMING COMMON COPPER CORNER COSTLY COUNTY COUPLE COURSE COVERS CREATE CREDIT CRISIS CUSTOM
+      CAMERA CANCER CARBON CAREER CASTLE CENTER CHANCE CHANGE CHARGE CHOICE CHOOSE CHURCH CIRCLE CLIENT CLOSED COFFEE COLUMN COMBAT COMING COMMON COPPER CORNER COSTLY COUNTY COUPLE COURSE CREATE CREDIT CRISIS CUSTOM
       DAMAGE DANGER DEALER DEBATE DECADE DECIDE DEFEAT DEFEND DEFINE DEGREE DEMAND DESIGN DESIRE DETAIL DETECT DEVICE DIFFER DINNER DIRECT DOCTOR DOLLAR DOMAIN DOUBLE DRIVEN DRIVER DURING
       EASILY EATING EDITOR EFFECT EFFORT EIGHTH EMPIRE EMPLOY ENABLE ENERGY ENGAGE ENGINE ENOUGH ENTIRE ESTATE ETHNIC EXCEPT EXCESS EXPAND EXPECT EXPERT EXTENT
       FABRIC FACTOR FAIRLY FAMILY FAMOUS FATHER FELLOW FIGURE FINGER FINISH FLIGHT FLOWER FOLLOW FORCED FOREST FORGET FORMAL FORMAT FORMER FOSTER FRIEND FUTURE
@@ -1099,9 +1105,9 @@
       HANDLE HEALTH HEIGHT HIDDEN HOLDER HONEST
       IMPACT IMPORT INCOME INDEED INJURY INSIDE INTEND ISLAND ITSELF
       JUNIOR
-      LAUNCH LAWYER LEADER LEAGUE LENGTH LESSON LETTER LIGHTS LIKELY LISTEN LITTLE LIVING
+      LAUNCH LAWYER LEADER LEAGUE LENGTH LESSON LETTER LIKELY LISTEN LITTLE LIVING
       MAKING MANAGE MANNER MARKET MASTER MATTER MEDIUM MEMBER MEMORY MENTAL MERELY METHOD MIDDLE MILLER MINUTE MIRROR MODERN MOMENT MOTHER MOTION MURDER MUSEUM MUTUAL
-      NARROW NATION NATIVE NATURE NEARBY NEARLY NIGHTS NOBODY NORMAL NOTICE NUMBER
+      NARROW NATION NATIVE NATURE NEARBY NEARLY NOBODY NORMAL NOTICE NUMBER
       OBJECT OBTAIN OFFICE ONLINE OPTION ORANGE ORIGIN OUTPUT
       PARENT PARTLY PATENT PEOPLE PERIOD PERMIT PERSON PLANET PLAYER PLEASE POCKET POLICE POLICY PREFER PRINCE PRISON PROFIT PROPER PUBLIC
       RANDOM RATHER READER REALLY REASON RECALL RECENT RECORD REDUCE REFORM REGARD REGIME REGION RELATE RELIEF REMAIN REMOTE REMOVE REPAIR REPEAT REPORT RESCUE RESULT RETAIL RETAIN RETURN REVEAL REVIEW REWARD
@@ -1133,7 +1139,38 @@
       WEATHER WELCOME WESTERN WITHOUT WORKING WRITING
     `;
 
-    const OFFLINE_DICTIONARY_SET = new Set(
+    const NON_PLURAL_S_WORDS = new Set([
+      "AS", "IS", "US", "BUS", "GAS", "HAS", "HIS", "WAS", "YES", "PLUS", "THUS", "THIS",
+      "LESS", "MESS", "LOSS", "BOSS", "MOSS", "TOSS", "PASS", "MASS", "BASS", "LASS",
+      "GLASS", "GRASS", "CLASS", "PRESS", "DRESS", "CROSS", "CHESS", "BLESS", "STRESS",
+      "GUESS", "GROSS", "FLOSS", "GLOSS", "ABYSS", "LENS", "NEWS", "AXIS", "BIAS", "ALIAS",
+      "BASIS", "CRISIS", "THESIS", "OASIS", "TENNIS", "PELVIS", "DEBRIS", "SERIES", "SPECIES",
+      "FOCUS", "BONUS", "GENUS", "LOTUS", "VIRUS", "MINUS", "SINUS", "STATUS", "CAMPUS",
+      "CIRCUS", "RADIUS", "CACTUS", "FUNGUS", "CHORUS", "CITRUS", "VERSUS", "CANVAS", "ATLAS", "CHAOS"
+    ]);
+
+    function isLikelyPluralWord(word, dictSet = null) {
+      const upper = (word || "").trim().toUpperCase();
+      if (upper.length < 4 || !upper.endsWith("S")) return false;
+      if (NON_PLURAL_S_WORDS.has(upper)) return false;
+      if (upper.endsWith("SS") || upper.endsWith("US") || upper.endsWith("IS")) return false;
+
+      if (dictSet) {
+        if (upper.endsWith("IES") && upper.length >= 5 && dictSet.has(upper.slice(0, -3) + "Y")) {
+          return true;
+        }
+        if (upper.endsWith("ES") && upper.length >= 4) {
+          const base2 = upper.slice(0, -2);
+          const base1 = upper.slice(0, -1);
+          if (dictSet.has(base2) || dictSet.has(base1)) return true;
+        }
+        const singular = upper.slice(0, -1);
+        if (dictSet.has(singular)) return true;
+      }
+      return false;
+    }
+
+    const RAW_OFFLINE_SET = new Set(
       RAW_DICTIONARY.trim()
         .split(/\s+/)
         .map(w => w.trim().toUpperCase())
@@ -1141,82 +1178,32 @@
     );
 
     const EXTRA_OFFLINE_WORDS = [
-      "TRACE", "CRATE", "REACT", "CATER", "CARET", "RECTA", "STARE", "ASTER",
-      "SPARE", "PARSE", "STRAP", "STEAL",
-      "STALE", "LEAST", "SLATE", "STONE", "ONSET", "HEART", "EARTH",
-      "HATER", "STEAM", "TRAIN", "PAINT",
-      "PLAIN", "PLANT", "SPEAR", "CRANE", "DREAM", "ARMED",
-      "SPARK", "CROWN", "GROWN", "WRONG", "THORN", "NORTH", "SHORT", "SPORT",
-      "STROP", "STORE", "SORT", "STAR", "CART",
-      "CAST", "SCAT", "CARE", "RACE", "ACRE", "EARN", "NEAR", "REAR", "RARE",
-      "AREA", "TEAR", "RATE", "TARE", "SEAT", "EAST", "SATE", "LATE", "TALE",
+      "TRACE", "CRATE", "REACT", "CATER", "CARET", "STARE", "ASTER",
+      "SPARE", "PARSE", "STRAP", "STEAL", "STALE", "LEAST", "SLATE",
+      "STONE", "ONSET", "HEART", "EARTH", "HATER", "STEAM", "TRAIN",
+      "PAINT", "PLAIN", "PLANT", "SPEAR", "CRANE", "NACRE", "DREAM",
+      "ARMED", "SPARK", "CROWN", "GROWN", "WRONG", "THORN", "NORTH",
+      "SHORT", "SPORT", "STORE", "SORT", "STAR", "CART", "CAST", "SCAT",
+      "CARE", "RACE", "ACRE", "EARN", "NEAR", "REAR", "RARE", "AREA",
+      "TEAR", "RATE", "TARE", "SEAT", "EAST", "SATE", "LATE", "TALE",
       "TEAL", "SALE", "SEAL", "PART", "TRAP", "TARP", "RAPT", "PAST",
       "SPAT", "STEP", "PEST", "PEAR", "REAP", "PARE", "PALE", "LEAP",
-      "PEAL", "PLEA", "PLAN", "PANT", "TAPE", "PEAT", "PATE", "NEAT", "ANTE", "TAME", "TEAM",
-      "MEAT", "MATE", "STEM", "TIME", "ITEM", "MITE", "EMIT", "TIER", "TIRE", "RITE", "SITE",
-      "RISE", "SIRE", "REST", "SENT", "NEST", "NOTE",
-      "TONE", "NOSE", "BARE", "BEAR", "BEAT", "BETA", "BATE", "BOAT", "COAT",
-      "TACO", "COST", "SCOT", "TORN", "RENT", "TERN", "FERN",
-      "TURN", "RUNT", "BURN", "CURB", "CRIB", "BRIM", "TRIM", "GRIM", "GRIN", "RING", "SING",
-      "SIGN", "SONG", "LONG", "ALONG", "ANGLE", "ANGEL", "GLEAN"
+      "PEAL", "PLEA", "PLAN", "PANT", "TAPE", "PEAT", "PATE", "NEAT",
+      "ANTE", "TAME", "TEAM", "MEAT", "MATE", "STEM", "TIME", "ITEM",
+      "MITE", "EMIT", "TIER", "TIRE", "RITE", "SITE", "RISE", "SIRE",
+      "REST", "SENT", "NEST", "NOTE", "TONE", "NOSE", "BARE", "BEAR",
+      "BEAT", "BETA", "BATE", "BOAT", "COAT", "TACO", "COST", "TORN",
+      "RENT", "TERN", "FERN", "TURN", "RUNT", "BURN", "CURB", "CRIB",
+      "BRIM", "TRIM", "GRIM", "GRIN", "RING", "SING", "SIGN", "SONG",
+      "LONG", "ALONG", "ANGLE", "ANGEL", "GLEAN"
     ];
     EXTRA_OFFLINE_WORDS.forEach(w => {
-      if (/^[A-Z]{3,8}$/.test(w)) OFFLINE_DICTIONARY_SET.add(w);
+      if (/^[A-Z]{3,8}$/.test(w)) RAW_OFFLINE_SET.add(w);
     });
 
-    // Words ending in 'S' that are genuine singular/non-plural words
-    const NON_PLURAL_S_WORDS = new Set([
-      "GAS", "BUS", "YES", "HIS", "HAS", "WAS", "ITS", "PLUS", "THUS", "THIS", "BIAS",
-      "LENS", "NEWS", "AXIS", "ALMS", "ODDS", "CHAOS", "FOCUS", "BONUS", "VIRUS", "MINUS",
-      "SINUS", "LOTUS", "GENUS", "BASIS", "OASIS", "ATLAS", "STATUS", "CAMPUS", "CHORUS",
-      "CIRCUS", "CITRUS", "CRISIS", "ETHICS", "SERIES", "TENNIS", "VERSUS", "ALWAYS",
-      "ACROSS", "ACCESS", "ASSESS", "BYPASS", "EXCESS", "UNLESS", "STRESS", "SPECIES",
-      "WITNESS", "FITNESS", "ILLNESS", "MADNESS", "SADNESS", "GOODNESS", "DARKNESS",
-      "KINDNESS", "WEAKNESS", "BUSINESS", "PROGRESS", "PRINCESS", "MATTRESS", "CONGRESS",
-      "FORTRESS", "DISTRESS", "MISTRESS", "COUNTESS", "HOSTESS", "ACTRESS", "WAITRESS",
-      "GODDESS", "EXPRESS", "ADDRESS", "IMPRESS", "OPPRESS", "DEPRESS", "SUPPRESS",
-      "COMPRESS", "SUCCESS", "PROCESS", "POSSESS", "CONFESS", "PROFESS", "DISCUSS",
-      "DISMISS", "HARNESS", "CARCASS", "COMPASS", "AMASS", "ABYSS", "AMISS", "BLISS",
-      "CHESS", "CLASS", "CRASS", "CRESS", "CROSS", "DRESS", "DROSS", "FLOSS", "GLASS",
-      "GLOSS", "GRASS", "GROSS", "GUESS", "PRESS", "SWISS", "TRUSS", "BLESS", "BRASS",
-      "LESS", "MASS", "PASS", "LOSS", "BOSS", "TOSS", "MOSS", "MESS", "HISS", "KISS",
-      "MISS", "BASS", "LASS", "PASS", "FUSS", "MUSS", "PUSS", "TOSS", "AS", "IS", "US",
-      "DOES", "GOES", "OURS", "YOURS", "THEIRS", "HERS", "SERIOUS", "OBVIOUS", "FAMOUS",
-      "VARIOUS", "CURIOUS", "FURIOUS", "NERVOUS", "PRECIOUS", "PREVIOUS", "ANXIOUS",
-      "CANVAS", "CACTUS", "RADIUS", "GENIUS", "VENUS", "MARS"
-    ]);
-
-    function isLikelyPluralWord(word, dictSet = OFFLINE_DICTIONARY_SET) {
-      const upper = (word || "").trim().toUpperCase();
-      if (upper.length < 4 || !upper.endsWith("S")) return false;
-      if (NON_PLURAL_S_WORDS.has(upper)) return false;
-      if (upper.endsWith("SS") || upper.endsWith("US") || upper.endsWith("IS") || upper.endsWith("OUS")) return false;
-
-      // Check standard -IES -> -Y plural (e.g., FLIES -> FLY, TRIES -> TRY)
-      if (upper.endsWith("IES") && upper.length >= 5) {
-        const yRoot = upper.slice(0, -3) + "Y";
-        if (dictSet.has(yRoot)) return true;
-      }
-
-      // Check -ES plural (e.g., BOXES -> BOX, WATCHES -> WATCH)
-      if (upper.endsWith("ES") && upper.length >= 4) {
-        const esRoot = upper.slice(0, -2);
-        if (esRoot.length >= 3 && dictSet.has(esRoot)) return true;
-      }
-
-      // Check -S plural / 3rd-person singular (e.g., CATS -> CAT, PARES -> PARE, RATES -> RATE)
-      const sRoot = upper.slice(0, -1);
-      if (sRoot.length >= 3 && dictSet.has(sRoot)) return true;
-
-      return false;
-    }
-
-    // Purge plurals from the offline dictionary set so puzzles & bonus checks avoid them
-    for (const w of Array.from(OFFLINE_DICTIONARY_SET)) {
-      if (isLikelyPluralWord(w, OFFLINE_DICTIONARY_SET)) {
-        OFFLINE_DICTIONARY_SET.delete(w);
-      }
-    }
+    const OFFLINE_DICTIONARY_SET = new Set(
+      Array.from(RAW_OFFLINE_SET).filter(w => !isLikelyPluralWord(w, RAW_OFFLINE_SET))
+    );
 
     const ROOT_POOLS = {
       easy: [
@@ -1233,8 +1220,8 @@
       hard: [
         "CHAPTER", "PAINTER", "TEACHER", "CREATOR", "SECTION", "ARTICLE",
         "CHARTER", "GRANITE", "STRANGE", "CAPTAIN", "MONSTER", "CRYSTAL",
-        "TRIANGLE", "CREATION", "REACTION", "PAINTING", "TEACHING",
-        "RELATION", "STRAIGHT", "TREASURE", "MOUNTAIN", "DISCOVER"
+        "TRIANGLE", "CREATION", "REACTION", "RELATION", "STRAIGHT",
+        "TREASURE", "MOUNTAIN", "DISCOVER"
       ]
     };
 
@@ -1245,281 +1232,112 @@
     };
 
     // ----------------------------------------------------------------------------
-    // 2. HYBRID LIVE DICTIONARY CACHE & ONLINE VALIDATOR
+    // 2. HYBRID LIVE DICTIONARY CACHE, PROPER-NOUN / PLURAL FILTER & MEANINGS
     // ----------------------------------------------------------------------------
     const LIVE_CACHE_STORAGE_KEY = "wordcross_live_dict_cache_v5";
     const MEANINGS_CACHE_STORAGE_KEY = "wordcross_meanings_cache_v3";
     let liveDictCache = {};
-    let wordMeaningsCache = {};
+    let meaningsCache = {};
 
-    // Compact offline mini-glossary for instant offline learning
-    const OFFLINE_MINI_GLOSSARY = {
-      TRACE: "a mark, sign, or faint outline left behind",
-      CRATE: "a sturdy box for shipping goods",
-      REACT: "to respond to an action or event",
-      CATER: "to provide food or satisfy a need",
-      STARE: "to look steadily and intently",
-      TEARS: "drops of salty liquid from the eyes",
-      RATES: "measures, speeds, or prices per unit",
-      EARTH: "our planet, or soil and ground",
-      HEART: "the organ that pumps blood; core center",
-      STEAM: "water vapor produced by boiling",
-      STONE: "hard solid mineral matter; a rock",
-      TRAIN: "connected rail cars, or to practice",
-      PLANT: "a living green organism, or to sow",
-      SPEAR: "a long weapon with a pointed tip",
-      CRANE: "a lifting machine or tall wading bird",
-      SLATE: "a fine-grained gray rock",
-      DREAM: "images during sleep, or a goal",
-      SPARK: "a tiny fiery particle or flash",
-      CROWN: "a royal headpiece or top of something",
-      STAR: "a glowing celestial body",
-      TEAM: "a group working together",
-      CARE: "attention, concern, or looking after",
-      LATE: "arriving after the expected time",
-      PART: "a piece or portion of a whole",
-      TONE: "the quality of a sound or color",
-      READ: "to understand written words",
-      SALE: "the exchange of goods for money",
-      RACE: "a contest of speed",
-      ACRE: "a unit of land area",
-      CART: "a wheeled vehicle for carrying loads",
-      CAST: "to throw, or actors in a show",
-      RATE: "a speed, frequency, or charge",
-      TEAR: "to rip apart, or a drop from the eye",
-      SEAT: "a place to sit",
-      EAST: "the direction where the sun rises",
-      TALE: "a story or imaginative narrative",
-      SEAL: "to close tightly, or a sea mammal",
-      PLAN: "a detailed proposal for action",
-      TIME: "the ongoing progression of events",
-      NOTE: "a brief written record or pitch",
-      MUG: "a large cup for hot drinks",
-      GUM: "chewy sweet or tissue around teeth",
-      SUM: "the total result of adding numbers",
-      MASTER: "a skilled expert",
-      STREAM: "a small narrow river or flow",
-      PLANET: "a large body orbiting a star",
-      GARDEN: "a plot for growing plants",
-      CASTLE: "a large fortified historic building",
-      SILVER: "a shiny precious grayish-white metal",
-      SPRING: "the season after winter, or a coil",
-      BRIDGE: "a structure built to cross a gap",
-      FOREST: "a large area covered with trees",
-      MARKET: "a place where goods are traded",
-      TRAVEL: "to journey from place to place",
-      WONDER: "a feeling of amazement or curiosity"
+    const OFFLINE_MEANINGS = {
+      STAR: "A glowing celestial body in the night sky",
+      TEAM: "A group of people working together toward a goal",
+      CARE: "Serious attention, concern, or protection",
+      LATE: "Happening after the expected or usual time",
+      PART: "A piece or segment of a larger whole",
+      TONE: "A musical sound or quality of voice",
+      READ: "To look at and understand written words",
+      SALE: "The exchange of goods or services for money",
+      BEAR: "A large furry mammal; or to carry and endure",
+      LINE: "A long narrow mark, stroke, or row",
+      POSE: "To assume a particular posture or ask a question",
+      TIME: "The ongoing sequence of moments and events",
+      PACE: "Speed of walking, running, or progress",
+      ROSE: "A fragrant flowering shrub; past tense of rise",
+      MINT: "A fresh aromatic herb; or a place making coins",
+      HEAT: "Warmth or high temperature",
+      LEAD: "To guide or direct; a heavy gray metal",
+      STOP: "To cease moving or bring to an end",
+      FACE: "The front part of the head; to confront",
+      GAME: "A structured form of play or competition",
+      PLAN: "A detailed proposal for achieving something",
+      WORD: "A unit of language that carries meaning",
+      HAND: "The end part of the arm used for grasping",
+      GOLD: "A precious yellow metallic element",
+      TRACE: "A tiny mark or sign left behind; to follow",
+      CRATE: "A sturdy wooden or plastic shipping box",
+      REACT: "To respond to an action or stimulus",
+      CATER: "To provide food and service for an event",
+      EARTH: "The planet we live on; soil or ground",
+      HEART: "The organ that pumps blood; core or center",
+      STEAM: "Hot water vapor produced by boiling",
+      STONE: "Hard solid mineral matter; a rock",
+      TRAIN: "Connected rail cars; or to practice a skill",
+      PLANT: "A living organism that grows in soil",
+      SPEAR: "A long shaft with a pointed tip",
+      CRANE: "A tall wading bird; or a lifting machine",
+      SLATE: "A fine-grained gray rock; a clean record",
+      LIGHT: "Brightness that makes things visible; not heavy",
+      DREAM: "Images and thoughts during sleep; an ambition",
+      SPARK: "A tiny fiery particle; a sudden flash of inspiration",
+      CROWN: "A royal headpiece worn by a monarch",
+      PARE: "To trim away the outer skin or edge of something",
+      PEAR: "A sweet bell-shaped orchard fruit",
+      REAP: "To harvest a crop or receive a reward",
+      MUG: "A sturdy cup with a handle for hot drinks",
+      GUM: "Chewy confection; or firm tissue around teeth",
+      SUM: "The total obtained by adding numbers together",
+      RATE: "A measure, speed, or price per unit",
+      TEAR: "A drop from the eye; or to pull apart",
+      SEAT: "A place designed for sitting",
+      EAST: "The compass direction where the sun rises",
+      TALE: "A story or imaginative account of events",
+      SEAL: "A marine mammal; or to close tightly",
+      TRAP: "A device for catching; a clever trick",
+      PAST: "Time that has already gone by",
+      STEP: "A movement made by lifting and placing the foot",
+      PALE: "Light in color or lacking brightness",
+      LEAP: "To jump high or spring forward",
+      TAPE: "A narrow strip used for binding or recording",
+      NEAT: "Clean, tidy, and well arranged",
+      TAME: "Gentle and trained; not wild",
+      MEAT: "Edible animal flesh used as food",
+      MATE: "A close companion, partner, or match",
+      STEM: "The main stalk supporting a plant",
+      ITEM: "An individual object or entry in a list",
+      TIRE: "A rubber wheel covering; or to grow weary",
+      SITE: "A specific location or area",
+      RISE: "To move upward or get up",
+      REST: "Relaxation, sleep, or the remaining part",
+      NEST: "A structure built by birds for their eggs",
+      NOTE: "A brief written message or musical pitch",
+      NOSE: "The facial feature used for smelling and breathing",
+      BOAT: "A small vessel for traveling on water",
+      COAT: "An outer garment worn for warmth",
+      COST: "The price required to buy or do something",
+      RENT: "Payment made to use property temporarily",
+      TURN: "To rotate or change direction",
+      BURN: "To be on fire or scorch with heat",
+      RING: "A circular band; or a bell-like sound",
+      SING: "To make musical sounds with the voice",
+      SIGN: "A symbol, notice, or gesture conveying info",
+      SONG: "A short musical piece with lyrics",
+      LONG: "Measuring a great distance or duration",
+      ANGLE: "The space formed between two meeting lines",
+      ANGEL: "A benevolent spiritual being; a kind person",
+      MASTER: "A person with complete skill or control",
+      STREAM: "A small flowing river; a steady flow",
+      PLANET: "A large celestial body orbiting a star",
+      GARDEN: "A piece of ground for growing flowers or food",
+      CASTLE: "A large fortified medieval residence",
+      SILVER: "A shiny precious grayish-white metal",
+      SPRING: "The season after winter; a coiled metal wire",
+      BRIDGE: "A structure built to span over an obstacle",
+      FOREST: "A large area covered densely with trees",
+      MARKET: "A place where goods are bought and sold",
+      TRAVEL: "To journey from one place to another",
+      WONDER: "A feeling of amazement or curiosity"
     };
-
-    function loadMeaningsCache() {
-      try {
-        const raw = localStorage.getItem(MEANINGS_CACHE_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") wordMeaningsCache = parsed;
-        }
-      } catch (e) {
-        wordMeaningsCache = {};
-      }
-    }
-
-    function saveMeaningsCache() {
-      try {
-        const keys = Object.keys(wordMeaningsCache);
-        if (keys.length > 600) {
-          keys.slice(0, keys.length - 500).forEach(k => delete wordMeaningsCache[k]);
-        }
-        localStorage.setItem(MEANINGS_CACHE_STORAGE_KEY, JSON.stringify(wordMeaningsCache));
-      } catch (e) {}
-    }
-
-    // Extracts a complete, clean core meaning that fits comfortably within 2 lines
-    function formatShortMeaning(rawText) {
-      if (!rawText) return "";
-      let clean = rawText
-        .replace(/^[a-z]+\t/i, "")
-        .replace(/\s*\([^)]*\)/g, "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .replace(/[.]+$/, "");
-
-      if (clean.includes(";")) {
-        const firstPart = clean.split(";")[0].trim();
-        if (firstPart.length >= 14) clean = firstPart;
-      }
-
-      if (clean.length > 96) {
-        const trimmedClause = clean
-          .replace(/,\s*(usually|especially|typically|often|particularly|commonly|generally|used|having|consisting|made|such as|as in|for example|e\.g\.|which|that|or as)\b.*$/i, "")
-          .trim();
-        if (trimmedClause.length >= 18) clean = trimmedClause;
-      }
-
-      if (clean.length > 105) {
-        const commaIdx = clean.indexOf(",");
-        if (commaIdx >= 24 && commaIdx <= 100) {
-          clean = clean.slice(0, commaIdx).trim();
-        }
-      }
-
-      return clean.replace(/[,;:\-]+$/, "").trim();
-    }
-
-    function isPluralDefinition(defText) {
-      if (!defText) return false;
-      const lower = defText.replace(/^[a-z]+\t/i, "").toLowerCase().trim();
-      return /^(plural of|plural form of|third[- ]person singular|simple present third[- ]person singular|inflection of)\b/.test(lower);
-    }
-
-    function pickBestConciseMeaning(rawDefs) {
-      const formatted = rawDefs
-        .filter(d => d && !isProperNounDefinition(d) && !isPluralDefinition(d))
-        .map(d => formatShortMeaning(d))
-        .filter(d => d.length >= 4);
-
-      if (formatted.length === 0) return "";
-      // Prefer a complete, natural definition that reads cleanly across 1–2 lines
-      const ideal = formatted.find(d => d.length >= 12 && d.length <= 88);
-      if (ideal) return ideal;
-      formatted.sort((a, b) => a.length - b.length);
-      return formatted[0];
-    }
-
-    // Ensures the meaning text stays within 2 lines without overflowing or cutting off
-    function fitMeaningToTwoLines() {
-      const textEl = document.getElementById("wordMeaningText");
-      if (!textEl) return;
-      let fontSize = window.innerWidth >= 640 ? 12.5 : 12;
-      textEl.style.fontSize = `${fontSize}px`;
-      const maxTwoLineHeight = () => Math.ceil(fontSize * 1.38 * 2) + 3;
-      while (textEl.scrollHeight > maxTwoLineHeight() && fontSize > 9.5) {
-        fontSize -= 0.5;
-        textEl.style.fontSize = `${fontSize}px`;
-      }
-    }
-
-    // Rejects definitions that only describe cities, places, people's names, or brands
-    function isProperNounDefinition(defText) {
-      if (!defText) return false;
-      const lower = defText.replace(/^[a-z]+\t/i, "").toLowerCase().trim();
-      return /^(a |an |the )?(city|town|village|capital|municipality|county|state|province|country|island|river|mountain|lake|region|district|commune|suburb|borough|port|seaport|metropolis|male given name|female given name|unisex given name|given name|surname|family name|brand name|trademark)\b/.test(lower) ||
-        /\b(a city in|a town in|a village in|capital city of|the capital of|a river in|a country in|a state in|a province in|a surname|given name)\b/.test(lower);
-    }
-
-    async function fetchWordMeaning(word) {
-      const upper = (word || "").trim().toUpperCase();
-      const lower = upper.toLowerCase();
-      if (!upper) return null;
-
-      if (wordMeaningsCache[upper]) return wordMeaningsCache[upper];
-      if (OFFLINE_MINI_GLOSSARY[upper]) return OFFLINE_MINI_GLOSSARY[upper];
-      if (!isInternetAvailable()) return null;
-
-      // Primary: Free Dictionary API (pick the cleanest complete single-line definition)
-      try {
-        const res = await fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`, 2400);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data)) {
-            const candidateDefs = [];
-            for (const entry of data) {
-              if (!Array.isArray(entry.meanings)) continue;
-              for (const m of entry.meanings) {
-                if ((m.partOfSpeech || "").toLowerCase() === "proper noun") continue;
-                if (!Array.isArray(m.definitions)) continue;
-                for (const d of m.definitions) {
-                  if (d && d.definition) candidateDefs.push(d.definition);
-                }
-              }
-            }
-            const best = pickBestConciseMeaning(candidateDefs);
-            if (best) {
-              wordMeaningsCache[upper] = best;
-              saveMeaningsCache();
-              return best;
-            }
-          }
-        }
-      } catch (e) {}
-
-      // Fallback: Datamuse definition (excluding proper nouns)
-      try {
-        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&md=dp&max=1`, 2200);
-        if (res.ok) {
-          const data = await res.json();
-          const entry = Array.isArray(data) ? data[0] : null;
-          if (entry && !(Array.isArray(entry.tags) && entry.tags.includes("prop")) && Array.isArray(entry.defs)) {
-            const best = pickBestConciseMeaning(entry.defs);
-            if (best) {
-              wordMeaningsCache[upper] = best;
-              saveMeaningsCache();
-              return best;
-            }
-          }
-        }
-      } catch (e) {}
-
-      try {
-        const synRes = await fetchWithTimeout(`https://api.datamuse.com/words?rel_syn=${encodeURIComponent(lower)}&max=3`, 2000);
-        if (synRes.ok) {
-          const synData = await synRes.json();
-          if (Array.isArray(synData) && synData.length > 0) {
-            const syns = synData.map(s => s.word).filter(Boolean).slice(0, 3).join(", ");
-            if (syns) {
-              const txt = `Similar to: ${syns}`;
-              wordMeaningsCache[upper] = txt;
-              saveMeaningsCache();
-              return txt;
-            }
-          }
-        }
-      } catch (e) {}
-
-      return null;
-    }
-
-    let latestMeaningRequestId = 0;
-
-    async function showWordMeaning(word) {
-      const bar = document.getElementById("wordMeaningBar");
-      const textEl = document.getElementById("wordMeaningText");
-      if (!bar || !textEl) return;
-
-      if (!gameState.settings || !gameState.settings.showMeanings) {
-        bar.classList.add("hidden");
-        return;
-      }
-
-      const upper = (word || "").trim().toUpperCase();
-      const requestId = ++latestMeaningRequestId;
-
-      const meaning = await fetchWordMeaning(upper);
-      if (requestId !== latestMeaningRequestId || !gameState.settings || !gameState.settings.showMeanings) {
-        return;
-      }
-
-      bar.classList.remove("hidden");
-      if (meaning) {
-        textEl.innerHTML = `<strong class="text-amber-900">${upper}</strong> — <span>${meaning}</span>`;
-      } else {
-        textEl.innerHTML = `<strong class="text-amber-900">${upper}</strong> — <span class="text-stone-400">valid English word</span>`;
-      }
-      requestAnimationFrame(fitMeaningToTwoLines);
-    }
-
-    function resetMeaningBar() {
-      latestMeaningRequestId++;
-      const bar = document.getElementById("wordMeaningBar");
-      const textEl = document.getElementById("wordMeaningText");
-      if (!bar || !textEl) return;
-      if (gameState.settings && gameState.settings.showMeanings) {
-        bar.classList.remove("hidden");
-        textEl.innerHTML = `<span class="text-stone-400">Form a word to see its meaning or synonym.</span>`;
-        requestAnimationFrame(fitMeaningToTwoLines);
-      } else {
-        bar.classList.add("hidden");
-      }
-    }
 
     function loadLiveDictCache() {
       try {
@@ -1543,6 +1361,28 @@
       } catch (e) {}
     }
 
+    function loadMeaningsCache() {
+      try {
+        const raw = localStorage.getItem(MEANINGS_CACHE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") meaningsCache = parsed;
+        }
+      } catch (e) {
+        meaningsCache = {};
+      }
+    }
+
+    function saveMeaningsCache() {
+      try {
+        const keys = Object.keys(meaningsCache);
+        if (keys.length > 1500) {
+          keys.slice(0, keys.length - 1200).forEach(k => delete meaningsCache[k]);
+        }
+        localStorage.setItem(MEANINGS_CACHE_STORAGE_KEY, JSON.stringify(meaningsCache));
+      } catch (e) {}
+    }
+
     function isInternetAvailable() {
       return typeof navigator !== "undefined" ? navigator.onLine !== false : true;
     }
@@ -1554,13 +1394,13 @@
       if (!badge || !dot || !text) return;
 
       if (isInternetAvailable()) {
-        badge.className = "px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1";
-        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
-        text.textContent = "Online";
+        badge.className = "px-2.5 py-1 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1.5";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        text.textContent = "Online Dictionary";
       } else {
-        badge.className = "px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1";
-        dot.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
-        text.textContent = "Offline";
+        badge.className = "px-2.5 py-1 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1.5";
+        dot.className = "w-2 h-2 rounded-full bg-amber-500";
+        text.textContent = "Offline Dictionary";
       }
     }
 
@@ -1580,58 +1420,114 @@
       }
     }
 
+    function isProperNounDefinition(defText) {
+      if (!defText) return false;
+      const lower = defText.toLowerCase();
+      return /\b(a city in|city in|town in|village in|capital of|river in|state in|province in|county in|municipality in|district in|region in|country in|island in|mountain in|given name|male given name|female given name|surname|proper noun|nickname for|short form of)\b/.test(lower);
+    }
+
+    function isPluralDefinition(defText) {
+      if (!defText) return false;
+      const lower = defText.toLowerCase().trim();
+      return /^(plural of|plural form of|third-person singular simple present indicative form of)\b/.test(lower);
+    }
+
+    function formatShortMeaning(rawDef) {
+      if (!rawDef) return "";
+      let text = String(rawDef)
+        .replace(/^\([^)]*\)\s*/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      // Prefer the first clean sentence or clause without mid-word truncation
+      const sentenceSplit = text.split(/[.;]/)[0].trim();
+      if (sentenceSplit.length >= 14 && sentenceSplit.length <= 105) {
+        text = sentenceSplit;
+      } else if (text.length > 105) {
+        const commaSplit = text.split(",")[0].trim();
+        if (commaSplit.length >= 16 && commaSplit.length <= 105) {
+          text = commaSplit;
+        } else {
+          const cut = text.slice(0, 102);
+          const lastSpace = cut.lastIndexOf(" ");
+          text = (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim();
+        }
+      }
+
+      if (!text) return "";
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    function pickBestConciseMeaning(entries) {
+      if (!Array.isArray(entries)) return "";
+      const candidates = [];
+      for (const entry of entries) {
+        if (!entry || !Array.isArray(entry.meanings)) continue;
+        for (const meaning of entry.meanings) {
+          if (!meaning || !Array.isArray(meaning.definitions)) continue;
+          for (const d of meaning.definitions) {
+            if (!d || !d.definition) continue;
+            if (isProperNounDefinition(d.definition) || isPluralDefinition(d.definition)) continue;
+            const formatted = formatShortMeaning(d.definition);
+            if (formatted.length >= 8) {
+              candidates.push(formatted);
+            }
+          }
+        }
+      }
+      if (candidates.length === 0) return "";
+      candidates.sort((a, b) => a.length - b.length);
+      return candidates[0];
+    }
+
     async function checkLiveDictionaryAPI(word) {
       const upper = word.toUpperCase();
       const lower = word.toLowerCase();
 
-      // Primary: Free Dictionary API — requires an actual non-proper-noun definition
+      if (isLikelyPluralWord(upper, OFFLINE_DICTIONARY_SET)) {
+        return false;
+      }
+
+      // Primary: Free Dictionary API (requires a real non-proper-noun, non-plural definition)
       try {
         const dictRes = await fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`, 2800);
         if (dictRes.ok) {
           const dictData = await dictRes.json();
-          if (Array.isArray(dictData) && dictData.length > 0) {
-            const candidateDefs = [];
-            for (const entry of dictData) {
-              if (!Array.isArray(entry.meanings)) continue;
-              for (const m of entry.meanings) {
-                if ((m.partOfSpeech || "").toLowerCase() === "proper noun") continue;
-                if (!Array.isArray(m.definitions)) continue;
-                for (const d of m.definitions) {
-                  if (d && d.definition) candidateDefs.push(d.definition);
-                }
-              }
-            }
-            const bestDef = pickBestConciseMeaning(candidateDefs);
-            if (bestDef) {
-              wordMeaningsCache[upper] = bestDef;
-              saveMeaningsCache();
-              return true;
-            }
-            // Entry exists only as a proper noun (e.g., city, place, or name)
-            return false;
+          const bestMeaning = pickBestConciseMeaning(dictData);
+          if (bestMeaning) {
+            meaningsCache[upper] = bestMeaning;
+            saveMeaningsCache();
+            return true;
           }
+          return false;
         } else if (dictRes.status === 404) {
           return false;
         }
       } catch (e) {}
 
-      // Fallback (network error/timeout only): Datamuse with parts-of-speech & definitions
+      // Fallback: Datamuse with part-of-speech & definition metadata (rejects proper nouns & plurals)
       try {
-        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&md=dp&max=3`, 2600);
+        const res = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&md=dp&max=5`, 2600);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data)) {
             const match = data.find(entry => entry && entry.word && entry.word.toUpperCase() === upper);
-            if (!match) return false;
-            if (Array.isArray(match.tags) && match.tags.includes("prop")) return false;
-            if (!Array.isArray(match.defs) || match.defs.length === 0) return false;
-            const bestDef = pickBestConciseMeaning(match.defs);
-            if (bestDef) {
-              wordMeaningsCache[upper] = bestDef;
-              saveMeaningsCache();
-              return true;
+            if (match) {
+              const tags = Array.isArray(match.tags) ? match.tags : [];
+              if (tags.includes("prop")) return false;
+              const defs = Array.isArray(match.defs) ? match.defs : [];
+              const validDef = defs
+                .map(d => d.replace(/^[a-z]+\t/i, "").trim())
+                .find(d => d && !isProperNounDefinition(d) && !isPluralDefinition(d));
+              if (validDef) {
+                const formatted = formatShortMeaning(validDef);
+                if (formatted) {
+                  meaningsCache[upper] = formatted;
+                  saveMeaningsCache();
+                }
+                return true;
+              }
             }
-            return false;
           }
         }
       } catch (e) {}
@@ -1642,8 +1538,6 @@
     async function isValidWord(word) {
       const clean = (word || "").trim().toUpperCase();
       if (!/^[A-Z]{3,8}$/.test(clean)) return false;
-
-      // Reject plurals immediately
       if (isLikelyPluralWord(clean, OFFLINE_DICTIONARY_SET)) return false;
 
       if (OFFLINE_DICTIONARY_SET.has(clean)) return true;
@@ -1668,6 +1562,92 @@
       }
 
       return false;
+    }
+
+    // ----------------------------------------------------------------------------
+    // 2B. SILENT WORD MEANING / SYNONYM FETCHER & 2-LINE FITTER
+    // ----------------------------------------------------------------------------
+    let meaningRequestToken = 0;
+
+    function resetMeaningBar() {
+      const textEl = document.getElementById("wordMeaningText");
+      if (!textEl) return;
+      textEl.style.fontSize = "";
+      textEl.textContent = "Form a word to see its meaning or synonym.";
+    }
+
+    function fitMeaningToTwoLines() {
+      const textEl = document.getElementById("wordMeaningText");
+      if (!textEl) return;
+      textEl.style.fontSize = "12px";
+      const sizes = [12, 11.2, 10.5];
+      for (const sz of sizes) {
+        textEl.style.fontSize = `${sz}px`;
+        if (textEl.scrollHeight <= 38) break;
+      }
+    }
+
+    async function fetchWordMeaningText(word) {
+      const upper = (word || "").trim().toUpperCase();
+      if (!upper) return "";
+
+      if (meaningsCache[upper]) return meaningsCache[upper];
+      if (OFFLINE_MEANINGS[upper]) return OFFLINE_MEANINGS[upper];
+      if (!isInternetAvailable()) return "";
+
+      const lower = upper.toLowerCase();
+      try {
+        const dictRes = await fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`, 2600);
+        if (dictRes.ok) {
+          const dictData = await dictRes.json();
+          const best = pickBestConciseMeaning(dictData);
+          if (best) {
+            meaningsCache[upper] = best;
+            saveMeaningsCache();
+            return best;
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const synRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=${encodeURIComponent(lower)}&md=d&max=3`, 2400);
+        if (synRes.ok) {
+          const synData = await synRes.json();
+          const match = Array.isArray(synData)
+            ? synData.find(item => item && item.word && item.word.toUpperCase() === upper)
+            : null;
+          if (match && Array.isArray(match.defs)) {
+            const validDef = match.defs
+              .map(d => d.replace(/^[a-z]+\t/i, "").trim())
+              .find(d => d && !isProperNounDefinition(d) && !isPluralDefinition(d));
+            if (validDef) {
+              const formatted = formatShortMeaning(validDef);
+              if (formatted) {
+                meaningsCache[upper] = formatted;
+                saveMeaningsCache();
+                return formatted;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+
+      return "";
+    }
+
+    async function showWordMeaning(word) {
+      if (!gameState.settings || !gameState.settings.showMeanings) return;
+      const upper = (word || "").trim().toUpperCase();
+      if (!upper) return;
+
+      const token = ++meaningRequestToken;
+      const meaning = await fetchWordMeaningText(upper);
+      if (token !== meaningRequestToken || !meaning) return;
+
+      const textEl = document.getElementById("wordMeaningText");
+      if (!textEl) return;
+      textEl.innerHTML = `<strong class="text-amber-900">${upper}</strong> — ${meaning}`;
+      fitMeaningToTwoLines();
     }
 
     // ----------------------------------------------------------------------------
@@ -1697,7 +1677,7 @@
       const valid = [];
       for (const word of OFFLINE_DICTIONARY_SET) {
         if (word.length >= 3 && word.length <= rootWord.length) {
-          if (canFormFromPool(word, poolCounts)) {
+          if (canFormFromPool(word, poolCounts) && !isLikelyPluralWord(word, OFFLINE_DICTIONARY_SET)) {
             valid.push(word);
           }
         }
@@ -1721,7 +1701,10 @@
         if (!Array.isArray(rootData) || rootData.length === 0) return null;
 
         const cleanRoots = rootData
-          .filter(item => !(Array.isArray(item.tags) && item.tags.includes("prop")))
+          .filter(item => {
+            const tags = Array.isArray(item.tags) ? item.tags : [];
+            return !tags.includes("prop");
+          })
           .map(item => (item.word || "").toUpperCase())
           .filter(w => new RegExp(`^[A-Z]{${targetLen}}$`).test(w) && !isLikelyPluralWord(w, OFFLINE_DICTIONARY_SET));
 
@@ -1733,15 +1716,15 @@
         subwordSet.add(chosenRoot);
 
         try {
-          const anagramRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=*&ml=&md=dp&max=80&rel_ana=${encodeURIComponent(chosenRoot.toLowerCase())}`, 2200);
+          const anagramRes = await fetchWithTimeout(`https://api.datamuse.com/words?sp=*&md=p&max=80&rel_ana=${encodeURIComponent(chosenRoot.toLowerCase())}`, 2200);
           if (anagramRes.ok) {
             const anaData = await anagramRes.json();
             if (Array.isArray(anaData)) {
               anaData.forEach(item => {
-                if (Array.isArray(item.tags) && item.tags.includes("prop")) return;
-                if (!Array.isArray(item.defs) || !item.defs.some(d => !isProperNounDefinition(d) && !isPluralDefinition(d))) return;
+                const tags = Array.isArray(item.tags) ? item.tags : [];
+                if (tags.includes("prop")) return;
                 const w = (item.word || "").toUpperCase();
-                if (/^[A-Z]{3,8}$/.test(w) && !isLikelyPluralWord(w, OFFLINE_DICTIONARY_SET) && canFormFromPool(w, poolCounts)) {
+                if (/^[A-Z]{3,8}$/.test(w) && canFormFromPool(w, poolCounts) && !isLikelyPluralWord(w, OFFLINE_DICTIONARY_SET)) {
                   subwordSet.add(w);
                   liveDictCache[w] = true;
                 }
@@ -2017,7 +2000,7 @@
       const newGameLabel = document.getElementById("newGameLabel");
       if (newGameBtn) newGameBtn.disabled = true;
       if (newGameIcon) newGameIcon.className = "fa-solid fa-spinner fa-spin";
-      if (newGameLabel) newGameLabel.textContent = "Loading...";
+      if (newGameLabel) newGameLabel.textContent = "Fetching...";
 
       let bestPuzzle = null;
       let chosenRoot = "";
@@ -2053,6 +2036,7 @@
         if (newGameLabel) newGameLabel.textContent = "1P New Game";
       }
 
+      isLevelCompleting = false;
       if (incrementLevel) {
         gameState.level += 1;
       }
@@ -2065,22 +2049,26 @@
       gameState.revealedCells = {};
       gameState.bonusWords = [];
       gameState.usedRoots.push(chosenRoot);
-      isLevelCompleting = false;
 
-      saveGameState();
       resetMeaningBar();
+      saveGameState();
       renderAll();
     }
 
     // ----------------------------------------------------------------------------
-    // 5C. LIVE 2-PLAYER MULTIPLAYER ENGINE (FIRESTORE CLOUD + PEERJS P2P FALLBACK)
+    // 5C. LIVE 2-PLAYER MULTIPLAYER ENGINE (FIRESTORE CLOUD + MQTT WSS RELAY)
     // ----------------------------------------------------------------------------
     const MP_NAME_STORAGE_KEY = "wordcross_mp_name_v1";
+    const MP_MQTT_BROKERS = [
+      "wss://broker.emqx.io:8084/mqtt",
+      "wss://broker.hivemq.com:8884/mqtt"
+    ];
     let soloStateBackup = null;
     let mpSession = {
       active: false,
-      transport: null, // "cloud" | "peer"
+      transport: null, // "cloud" | "mqtt"
       role: null,      // "p1" (host) | "p2" (guest)
+      clientId: `wc_${Math.random().toString(36).slice(2, 10)}`,
       roomCode: "",
       myName: "Player",
       p1Name: "Host",
@@ -2091,8 +2079,9 @@
       p2Words: 0,
       round: 1,
       status: "idle",  // "idle" | "waiting" | "playing" | "finished"
-      peer: null,
-      conn: null,
+      mqttClient: null,
+      joinTimeout: null,
+      joinSent: false,
       unsubscribeCloud: null
     };
 
@@ -2119,6 +2108,14 @@
       return code;
     }
 
+    function getMpTopics(roomCode) {
+      const base = `wordcross/live/v2/${roomCode}`;
+      return {
+        state: `${base}/state`,
+        action: `${base}/action`
+      };
+    }
+
     function showMpLobbyMessage(msg, type = "info") {
       const el = document.getElementById("mpLobbyStatusMsg");
       if (!el) return;
@@ -2137,6 +2134,9 @@
     }
 
     function copyTextFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
       const ta = document.createElement("textarea");
       ta.value = text;
       ta.style.position = "fixed";
@@ -2166,23 +2166,36 @@
     }
 
     function cleanupMpTransport() {
+      if (mpSession.joinTimeout) {
+        clearTimeout(mpSession.joinTimeout);
+        mpSession.joinTimeout = null;
+      }
       if (mpSession.unsubscribeCloud) {
         try { mpSession.unsubscribeCloud(); } catch (e) {}
         mpSession.unsubscribeCloud = null;
       }
-      if (mpSession.conn) {
-        try { mpSession.conn.close(); } catch (e) {}
-        mpSession.conn = null;
+      if (mpSession.mqttClient) {
+        try { mpSession.mqttClient.end(true); } catch (e) {}
+        mpSession.mqttClient = null;
       }
-      if (mpSession.peer) {
-        try { mpSession.peer.destroy(); } catch (e) {}
-        mpSession.peer = null;
-      }
+      mpSession.joinSent = false;
     }
 
     function leaveMultiplayerMatch(returnToHome = true) {
-      if (mpSession.active && mpSession.transport === "peer" && mpSession.conn && mpSession.conn.open) {
-        try { mpSession.conn.send({ type: "leave", role: mpSession.role }); } catch (e) {}
+      if (mpSession.active && mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
+        const topics = getMpTopics(mpSession.roomCode);
+        try {
+          mpSession.mqttClient.publish(topics.action, JSON.stringify({
+            type: "leave",
+            by: mpSession.role,
+            senderId: mpSession.clientId,
+            ts: Date.now()
+          }));
+          if (mpSession.role === "p1") {
+            // Clear retained room state so expired rooms aren't picked up later
+            mpSession.mqttClient.publish(topics.state, "", { retain: true });
+          }
+        } catch (e) {}
       }
       cleanupMpTransport();
       mpSession.active = false;
@@ -2255,7 +2268,6 @@
 
       gameState.difficulty = roomData.difficulty || gameState.difficulty;
       gameState.rootWord = roomData.rootWord;
-      // Preserve player's local wheel shuffle order within the same round
       if (isNewRound || gameState.wheelLetters.length !== (roomData.wheelLetters || []).length) {
         gameState.wheelLetters = [...(roomData.wheelLetters || [])];
       }
@@ -2264,17 +2276,6 @@
       gameState.targetWords = JSON.parse(JSON.stringify(roomData.targetWords || []));
       gameState.revealedCells = { ...(roomData.revealedCells || {}) };
       gameState.bonusWords = [...(roomData.bonusWords || [])];
-
-      if (roomData.lastEvent && roomData.lastEvent.by && roomData.lastEvent.by !== mpSession.role) {
-        if (roomData.lastEvent.type === "word" && roomData.lastEvent.word) {
-          const oppName = roomData.lastEvent.by === "p1" ? mpSession.p1Name : mpSession.p2Name;
-          showFeedback(`${oppName} solved "${roomData.lastEvent.word}"!`, "info");
-          showWordMeaning(roomData.lastEvent.word);
-        } else if (roomData.lastEvent.type === "hint") {
-          const oppName = roomData.lastEvent.by === "p1" ? mpSession.p1Name : mpSession.p2Name;
-          showFeedback(`${oppName} revealed a hint letter!`, "info");
-        }
-      }
 
       if (animateCoords.size > 0) {
         renderGrid(animateCoords, animClass);
@@ -2293,6 +2294,10 @@
     }
 
     function enterLiveMpGameScreen() {
+      if (mpSession.joinTimeout) {
+        clearTimeout(mpSession.joinTimeout);
+        mpSession.joinTimeout = null;
+      }
       const lobbyModal = document.getElementById("multiplayerLobbyModal");
       if (lobbyModal) {
         lobbyModal.classList.add("hidden");
@@ -2325,11 +2330,12 @@
         targetWords: gameState.targetWords,
         revealedCells: gameState.revealedCells,
         bonusWords: gameState.bonusWords,
+        senderId: mpSession.clientId,
         lastEvent: lastEvent || { type: "sync", ts: Date.now() }
       };
     }
 
-    async function broadcastMpState(lastEvent = null) {
+    async function publishAuthoritativeMpState(lastEvent = null) {
       if (!mpSession.active) return;
       const payload = getCurrentMpRoomObject(lastEvent);
       if (mpSession.transport === "cloud" && window.WordCrossCloud) {
@@ -2338,44 +2344,192 @@
         } catch (e) {
           console.warn("Cloud room update failed:", e);
         }
-      } else if (mpSession.transport === "peer" && mpSession.conn && mpSession.conn.open) {
+      } else if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
         try {
-          mpSession.conn.send({ type: "room_state", data: payload });
+          const topics = getMpTopics(mpSession.roomCode);
+          mpSession.mqttClient.publish(topics.state, JSON.stringify(payload), { qos: 1, retain: true });
         } catch (e) {
-          console.warn("PeerJS state send failed:", e);
+          console.warn("MQTT state publish failed:", e);
         }
       }
     }
 
-    function wirePeerConnection(conn) {
-      mpSession.conn = conn;
-      conn.on("data", (msg) => {
-        if (!msg || typeof msg !== "object") return;
-        if (msg.type === "join_hello" && mpSession.role === "p1") {
-          mpSession.p2Name = (msg.name || "Player 2").slice(0, 16);
-          mpSession.status = "playing";
-          const initialPayload = getCurrentMpRoomObject({ type: "start", ts: Date.now() });
-          conn.send({ type: "room_state", data: initialPayload });
+    async function sendMpAction(action) {
+      if (!mpSession.active) return;
+      const envelope = {
+        ...action,
+        by: mpSession.role,
+        senderId: mpSession.clientId,
+        ts: Date.now()
+      };
+
+      if (mpSession.transport === "cloud") {
+        await publishAuthoritativeMpState(envelope);
+        return;
+      }
+
+      if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
+        const topics = getMpTopics(mpSession.roomCode);
+        mpSession.mqttClient.publish(topics.action, JSON.stringify(envelope), { qos: 1 });
+        if (mpSession.role === "p1") {
+          publishAuthoritativeMpState(envelope);
+        }
+      }
+    }
+
+    function handleIncomingMpAction(action) {
+      if (!action || action.senderId === mpSession.clientId) return;
+
+      if (action.type === "join" && mpSession.role === "p1") {
+        mpSession.p2Name = (action.name || "Player 2").slice(0, 16);
+        mpSession.status = "playing";
+        publishAuthoritativeMpState({ type: "start", by: "p1", ts: Date.now() });
+        if (activeScreen !== "game") {
           enterLiveMpGameScreen();
           showFeedback(`${mpSession.p2Name} joined the match!`, "success");
-        } else if (msg.type === "room_state" && msg.data) {
-          if (activeScreen !== "game") {
-            enterLiveMpGameScreen();
-          }
-          applyMpRoomSnapshot(msg.data);
-        } else if (msg.type === "request_rematch" && mpSession.role === "p1") {
-          startNextMpRound();
-        } else if (msg.type === "leave") {
-          showFeedback("Opponent left the live room.", "warning");
-          setTimeout(() => leaveMultiplayerMatch(true), 1500);
+        } else {
+          updateStatsUI();
         }
-      });
+        return;
+      }
 
-      conn.on("close", () => {
-        if (mpSession.active) {
-          showFeedback("Opponent disconnected from the match.", "warning");
-          setTimeout(() => leaveMultiplayerMatch(true), 1800);
+      if (action.type === "word" && action.word) {
+        const target = gameState.targetWords.find(t => t.word === action.word);
+        if (target && !target.found) {
+          target.found = true;
+          target.solvedBy = action.by;
+          const animSet = new Set();
+          for (let i = 0; i < target.word.length; i++) {
+            const r = target.dir === "H" ? target.row : target.row + i;
+            const c = target.dir === "H" ? target.col + i : target.col;
+            const k = `${r},${c}`;
+            gameState.revealedCells[k] = action.by;
+            animSet.add(k);
+          }
+          const pts = action.pts || target.word.length * 15;
+          if (action.by === "p1") {
+            mpSession.p1Score += pts;
+            mpSession.p1Words += 1;
+          } else {
+            mpSession.p2Score += pts;
+            mpSession.p2Words += 1;
+          }
+          const oppName = action.by === "p1" ? mpSession.p1Name : mpSession.p2Name;
+          showFeedback(`${oppName} solved "${action.word}"!`, "info");
+          showWordMeaning(action.word);
+          renderGrid(animSet, "anim-pop");
+          updateStatsUI();
+          if (mpSession.role === "p1") publishAuthoritativeMpState(action);
+          checkLevelCompletion();
         }
+        return;
+      }
+
+      if (action.type === "bonus" && action.word) {
+        if (!gameState.bonusWords.includes(action.word)) {
+          gameState.bonusWords.push(action.word);
+          const pts = action.pts || action.word.length * 5;
+          if (action.by === "p1") mpSession.p1Score += pts;
+          else mpSession.p2Score += pts;
+          const oppName = action.by === "p1" ? mpSession.p1Name : mpSession.p2Name;
+          showFeedback(`${oppName} found bonus "${action.word}"!`, "info");
+          updateStatsUI();
+          if (mpSession.role === "p1") publishAuthoritativeMpState(action);
+        }
+        return;
+      }
+
+      if (action.type === "hint" && action.coord) {
+        if (!gameState.revealedCells[action.coord]) {
+          gameState.revealedCells[action.coord] = "hint";
+          const animSet = new Set([action.coord]);
+          for (const item of gameState.targetWords) {
+            if (item.found) continue;
+            let allFilled = true;
+            for (let i = 0; i < item.word.length; i++) {
+              const r = item.dir === "H" ? item.row : item.row + i;
+              const c = item.dir === "H" ? item.col + i : item.col;
+              if (!gameState.revealedCells[`${r},${c}`]) {
+                allFilled = false;
+                break;
+              }
+            }
+            if (allFilled) {
+              item.found = true;
+              item.solvedBy = action.by;
+              for (let i = 0; i < item.word.length; i++) {
+                const r = item.dir === "H" ? item.row : item.row + i;
+                const c = item.dir === "H" ? item.col + i : item.col;
+                gameState.revealedCells[`${r},${c}`] = action.by;
+                animSet.add(`${r},${c}`);
+              }
+            }
+          }
+          const oppName = action.by === "p1" ? mpSession.p1Name : mpSession.p2Name;
+          showFeedback(`${oppName} used a hint!`, "info");
+          renderGrid(animSet, "anim-hint");
+          updateStatsUI();
+          if (mpSession.role === "p1") publishAuthoritativeMpState(action);
+          checkLevelCompletion();
+        }
+        return;
+      }
+
+      if (action.type === "rematch_req" && mpSession.role === "p1") {
+        startNextMpRound();
+        return;
+      }
+
+      if (action.type === "leave") {
+        showFeedback("Opponent left the live room.", "warning");
+        setTimeout(() => leaveMultiplayerMatch(true), 1500);
+      }
+    }
+
+    function connectMqttBroker(brokerIndex = 0) {
+      return new Promise((resolve, reject) => {
+        if (typeof mqtt === "undefined") {
+          reject(new Error("MQTT library unavailable"));
+          return;
+        }
+        if (brokerIndex >= MP_MQTT_BROKERS.length) {
+          reject(new Error("All live servers unreachable"));
+          return;
+        }
+
+        const url = MP_MQTT_BROKERS[brokerIndex];
+        let settled = false;
+        const client = mqtt.connect(url, {
+          clientId: `${mpSession.clientId}_${Math.floor(Math.random() * 9999)}`,
+          clean: true,
+          connectTimeout: 4500,
+          reconnectPeriod: 2500
+        });
+
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            try { client.end(true); } catch (e) {}
+            connectMqttBroker(brokerIndex + 1).then(resolve).catch(reject);
+          }
+        }, 4800);
+
+        client.on("connect", () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            resolve(client);
+          }
+        });
+
+        client.on("error", () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            try { client.end(true); } catch (e) {}
+            connectMqttBroker(brokerIndex + 1).then(resolve).catch(reject);
+          }
+        });
       });
     }
 
@@ -2422,10 +2576,10 @@
       document.getElementById("mpLobbyChoiceView").classList.add("hidden");
       document.getElementById("mpWaitingView").classList.remove("hidden");
       document.getElementById("mpGeneratedCodeDisplay").textContent = roomCode;
-      document.getElementById("mpWaitingStatusText").textContent = "Setting up live room...";
+      document.getElementById("mpWaitingStatusText").textContent = "Connecting to live room server...";
       showMpLobbyMessage("");
 
-      // Prefer Cloud Firestore when environment config exists, otherwise PeerJS P2P
+      // Prefer Cloud Firestore when environment config exists
       if (window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
         try {
           mpSession.transport = "cloud";
@@ -2439,7 +2593,7 @@
 
           const payload = getCurrentMpRoomObject({ type: "created", ts: Date.now() });
           await window.WordCrossCloud.createRoom(roomCode, payload);
-          document.getElementById("mpWaitingStatusText").textContent = "Waiting for Player 2 to join...";
+          document.getElementById("mpWaitingStatusText").textContent = "Room live! Waiting for Player 2 to join...";
 
           mpSession.unsubscribeCloud = await window.WordCrossCloud.subscribeRoom(
             roomCode,
@@ -2449,46 +2603,57 @@
                 applyMpRoomSnapshot(data);
                 enterLiveMpGameScreen();
                 showFeedback(`${data.p2Name || "Player 2"} joined! Race is on!`, "success");
-              } else if (activeScreen === "game") {
+              } else if (activeScreen === "game" && data.senderId !== mpSession.clientId) {
                 applyMpRoomSnapshot(data);
               }
             },
-            (err) => {
+            () => {
               showMpLobbyMessage("Live sync error. Please try again.", "error");
             }
           );
           return;
         } catch (err) {
-          console.warn("Cloud room creation failed, falling back to PeerJS:", err);
+          console.warn("Cloud room creation failed, falling back to MQTT WSS:", err);
         }
       }
 
-      // PeerJS WebRTC P2P Fallback (works out-of-the-box on GitHub Pages)
-      if (typeof Peer === "undefined") {
-        showMpLobbyMessage("Multiplayer library failed to load. Check internet connection.", "error");
-        leaveMultiplayerMatch(false);
-        return;
-      }
-
-      mpSession.transport = "peer";
-      const peer = new Peer(`wc-live-${roomCode}`);
-      mpSession.peer = peer;
-
-      peer.on("open", () => {
-        document.getElementById("mpWaitingStatusText").textContent = "Room live! Waiting for Player 2 to enter code...";
-      });
-
-      peer.on("connection", (conn) => {
-        if (mpSession.conn && mpSession.conn.open) {
-          conn.close();
+      // Reliable MQTT over Secure WebSocket (works on GitHub Pages & all mobile networks)
+      try {
+        mpSession.transport = "mqtt";
+        const client = await connectMqttBroker(0);
+        if (!mpSession.active) {
+          client.end(true);
           return;
         }
-        wirePeerConnection(conn);
-      });
+        mpSession.mqttClient = client;
+        const topics = getMpTopics(roomCode);
 
-      peer.on("error", (err) => {
-        showMpLobbyMessage(`Connection error (${err.type || "network"}). Try creating a new room.`, "error");
-      });
+        client.subscribe([topics.action], { qos: 1 }, (err) => {
+          if (err) {
+            showMpLobbyMessage("Could not open live room channel. Try again.", "error");
+            return;
+          }
+          publishAuthoritativeMpState({ type: "created", by: "p1", ts: Date.now() });
+          document.getElementById("mpWaitingStatusText").textContent = "Room live! Waiting for Player 2 to join...";
+        });
+
+        client.on("message", (topic, messageBuffer) => {
+          if (!mpSession.active) return;
+          const raw = messageBuffer.toString();
+          if (!raw) return;
+          try {
+            const parsed = JSON.parse(raw);
+            if (topic === topics.action) {
+              handleIncomingMpAction(parsed);
+            }
+          } catch (e) {}
+        });
+      } catch (err) {
+        showMpLobbyMessage("Could not connect to live server. Check internet and try again.", "error");
+        document.getElementById("mpLobbyChoiceView").classList.remove("hidden");
+        document.getElementById("mpWaitingView").classList.add("hidden");
+        leaveMultiplayerMatch(false);
+      }
     }
 
     async function joinLiveRoom() {
@@ -2515,6 +2680,7 @@
       mpSession.role = "p2";
       mpSession.roomCode = roomCode;
       mpSession.myName = myName;
+      mpSession.joinSent = false;
       showMpLobbyMessage("Connecting to live room...", "info");
 
       if (window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
@@ -2538,6 +2704,7 @@
           await window.WordCrossCloud.updateRoom(roomCode, {
             p2Name: myName,
             status: "playing",
+            senderId: mpSession.clientId,
             lastEvent: { type: "joined", by: "p2", ts: Date.now() }
           });
 
@@ -2545,10 +2712,12 @@
             roomCode,
             (data) => {
               if (!mpSession.active) return;
-              applyMpRoomSnapshot(data);
               if (activeScreen !== "game") {
+                applyMpRoomSnapshot(data);
                 enterLiveMpGameScreen();
                 showFeedback(`Joined ${data.p1Name || "Host"}'s match!`, "success");
+              } else if (data.senderId !== mpSession.clientId) {
+                applyMpRoomSnapshot(data);
               }
             },
             () => {
@@ -2557,39 +2726,75 @@
           );
           return;
         } catch (err) {
-          console.warn("Cloud join failed, trying PeerJS:", err);
+          console.warn("Cloud join failed, trying MQTT WSS:", err);
         }
       }
 
-      if (typeof Peer === "undefined") {
-        showMpLobbyMessage("Multiplayer library failed to load. Check internet connection.", "error");
-        leaveMultiplayerMatch(false);
-        return;
-      }
+      try {
+        mpSession.transport = "mqtt";
+        const client = await connectMqttBroker(0);
+        if (!mpSession.active) {
+          client.end(true);
+          return;
+        }
+        mpSession.mqttClient = client;
+        const topics = getMpTopics(roomCode);
 
-      mpSession.transport = "peer";
-      const peer = new Peer();
-      mpSession.peer = peer;
+        mpSession.joinTimeout = setTimeout(() => {
+          if (mpSession.active && activeScreen !== "game") {
+            showMpLobbyMessage(`Room "${roomCode}" not found. Ask Host to create a room first.`, "error");
+            leaveMultiplayerMatch(false);
+          }
+        }, 7000);
 
-      peer.on("open", () => {
-        const conn = peer.connect(`wc-live-${roomCode}`, { reliable: true });
-        wirePeerConnection(conn);
-        conn.on("open", () => {
-          conn.send({ type: "join_hello", name: myName });
+        client.subscribe([topics.state, topics.action], { qos: 1 }, (err) => {
+          if (err) {
+            showMpLobbyMessage("Could not join live room channel.", "error");
+            leaveMultiplayerMatch(false);
+          }
         });
-      });
 
-      peer.on("error", (err) => {
-        showMpLobbyMessage(`Could not find room "${roomCode}". Make sure Host is waiting.`, "error");
+        client.on("message", (topic, messageBuffer) => {
+          if (!mpSession.active) return;
+          const raw = messageBuffer.toString();
+          if (!raw) return;
+          try {
+            const parsed = JSON.parse(raw);
+            if (topic === topics.state) {
+              if (!mpSession.joinSent) {
+                mpSession.joinSent = true;
+                client.publish(topics.action, JSON.stringify({
+                  type: "join",
+                  name: myName,
+                  by: "p2",
+                  senderId: mpSession.clientId,
+                  ts: Date.now()
+                }), { qos: 1 });
+              }
+              if (activeScreen !== "game") {
+                applyMpRoomSnapshot({ ...parsed, p2Name: myName, status: "playing" });
+                enterLiveMpGameScreen();
+                showFeedback(`Joined ${parsed.p1Name || "Host"}'s match!`, "success");
+              } else if (parsed.round !== mpSession.round || parsed.rootWord !== gameState.rootWord) {
+                // New rematch round from Host
+                applyMpRoomSnapshot(parsed);
+              }
+            } else if (topic === topics.action) {
+              handleIncomingMpAction(parsed);
+            }
+          } catch (e) {}
+        });
+      } catch (err) {
+        showMpLobbyMessage("Could not reach live server. Check your internet connection.", "error");
         leaveMultiplayerMatch(false);
-      });
+      }
     }
 
     async function startNextMpRound() {
       if (!mpSession.active) return;
-      if (mpSession.role === "p2" && mpSession.transport === "peer" && mpSession.conn && mpSession.conn.open) {
-        mpSession.conn.send({ type: "request_rematch" });
-        showFeedback("Requesting rematch from host...", "info");
+      if (mpSession.role === "p2" && mpSession.transport === "mqtt") {
+        await sendMpAction({ type: "rematch_req" });
+        showFeedback("Starting next round with host...", "info");
         return;
       }
 
@@ -2615,7 +2820,7 @@
 
       resetMeaningBar();
       renderAll();
-      await broadcastMpState({ type: "rematch", by: mpSession.role, ts: Date.now() });
+      await publishAuthoritativeMpState({ type: "rematch", by: mpSession.role, ts: Date.now() });
     }
 
     // ----------------------------------------------------------------------------
@@ -3132,7 +3337,7 @@
             mpSession.p2Score += earnedPts;
             mpSession.p2Words += 1;
           }
-          broadcastMpState({ type: "word", word: clean, by: mpSession.role, ts: Date.now() });
+          sendMpAction({ type: "word", word: clean, pts: earnedPts });
         } else {
           gameState.score += earnedPts;
           saveGameState();
@@ -3168,7 +3373,7 @@
             if (mpSession.role === "p1") mpSession.p1Score += bonusPts;
             else mpSession.p2Score += bonusPts;
             showFeedback(`Bonus "${clean}"! +${bonusPts} pts`, "bonus");
-            broadcastMpState({ type: "bonus", word: clean, by: mpSession.role, ts: Date.now() });
+            sendMpAction({ type: "bonus", word: clean, pts: bonusPts });
           } else {
             gameState.bonusProgress += 1;
             gameState.score += bonusPts;
@@ -3253,7 +3458,7 @@
 
       showFeedback("Hint used! 1 letter revealed.", "info");
       if (mpSession.active) {
-        broadcastMpState({ type: "hint", by: mpSession.role, ts: Date.now() });
+        sendMpAction({ type: "hint", coord: randomCoord });
       } else {
         saveGameState();
       }
@@ -3376,6 +3581,24 @@
       if (!mpSession.roomCode) return;
       copyTextFallback(mpSession.roomCode);
       showMpLobbyMessage(`Room code "${mpSession.roomCode}" copied! Send it to Player 2.`, "success");
+    });
+
+    document.getElementById("mpShareLinkBtn").addEventListener("click", async () => {
+      if (!mpSession.roomCode) return;
+      const baseUrl = window.location.origin + window.location.pathname;
+      const inviteUrl = `${baseUrl}?room=${mpSession.roomCode}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "WordCross 2-Player Match",
+            text: `Join my live WordCross match! Room code: ${mpSession.roomCode}`,
+            url: inviteUrl
+          });
+          return;
+        } catch (e) {}
+      }
+      copyTextFallback(inviteUrl);
+      showMpLobbyMessage("Invite link copied! Send it to Player 2.", "success");
     });
 
     document.getElementById("resumeGameBtn").addEventListener("click", () => {
@@ -3545,6 +3768,24 @@
       applySettingsUI();
       resetMeaningBar();
       showHomeScreen();
+
+      // Auto-open 2-Player Join modal if opened via a ?room=XXXXXX invite link
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const inviteCode = (params.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (inviteCode.length >= 4) {
+          const nameInput = document.getElementById("mpPlayerNameInput");
+          if (nameInput && !nameInput.value) nameInput.value = getSavedMpName() || "";
+          const codeInput = document.getElementById("mpJoinCodeInput");
+          if (codeInput) codeInput.value = inviteCode;
+          const modal = document.getElementById("multiplayerLobbyModal");
+          if (modal) {
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+          }
+          showMpLobbyMessage(`Room "${inviteCode}" ready! Enter your name and tap Join.`, "info");
+        }
+      } catch (e) {}
     });
   </script>
 </body>
