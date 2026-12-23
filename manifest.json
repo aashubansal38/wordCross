@@ -1,0 +1,25 @@
+{
+  "name": "WordCross — Crossword Puzzle Game",
+  "short_name": "WordCross",
+  "description": "Connect letters on the wheel and solve intersecting crossword puzzles online or offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdf8f2",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23f59e0b'/%3E%3Cg fill='%23ffffff' font-family='Arial,sans-serif' font-weight='bold' font-size='96' text-anchor='middle'%3E%3Crect x='96' y='96' width='96' height='96' rx='20'/%3E%3Ctext x='144' y='176' fill='%23d97706'%3EW%3C/text%3E%3Crect x='208' y='96' width='96' height='96' rx='20'/%3E%3Ctext x='256' y='176' fill='%23d97706'%3EO%3C/text%3E%3Crect x='320' y='96' width='96' height='96' rx='20'/%3E%3Ctext x='368' y='176' fill='%23d97706'%3ER%3C/text%3E%3Crect x='208' y='208' width='96' height='96' rx='20'/%3E%3Ctext x='256' y='288' fill='%2310b981'%3ED%3C/text%3E%3Crect x='208' y='320' width='96' height='96' rx='20'/%3E%3Ctext x='256' y='400' fill='%23d97706'%3ES%3C/text%3E%3C/g%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23f59e0b'/%3E%3Cg fill='%23ffffff' font-family='Arial,sans-serif' font-weight='bold' font-size='96' text-anchor='middle'%3E%3Crect x='96' y='96' width='96' height='96' rx='20'/%3E%3Ctext x='144' y='176' fill='%23d97706'%3EW%3C/text%3E%3Crect x='208' y='96' width='96' height='96' rx='20'/%3E%3Ctext x='256' y='176' fill='%23d97706'%3EO%3C/text%3E%3Crect x='320' y='96' width='96' height='96' rx='20'/%3E%3Ctext x='368' y='176' fill='%23d97706'%3ER%3C/text%3E%3Crect x='208' y='208' width='96' height='96' rx='20'/%3E%3Ctext x='256' y='288' fill='%2310b981'%3ED%3C/text%3E%3Crect x='208' y='320' width='96' height='96' rx='20'/%3E%3Ctext x='256' y='400' fill='%23d97706'%3ES%3C/text%3E%3C/g%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
