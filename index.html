@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f59e0b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="WordCross" />
+  <link id="dynamicManifestLink" rel="manifest" />
+  <link id="appleTouchIconLink" rel="apple-touch-icon" />
   <title>WordCross — Wordscapes-Style Crossword Puzzle</title>
   <!-- Tailwind CSS for responsive layout & utility classes -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -304,6 +311,13 @@
         <span id="newGameLabel">New Game</span>
       </button>
 
+      <!-- Install App Button (PWA) -->
+      <button id="installAppBtn" title="Install WordCross on your device" aria-label="Install App"
+        class="btn-tactile flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs sm:text-sm shadow-md">
+        <i class="fa-solid fa-download text-amber-400"></i>
+        <span class="hidden sm:inline">Install App</span>
+      </button>
+
       <!-- How to Play Button -->
       <button id="helpBtn" aria-label="How to Play" class="btn-tactile w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/90 border-2 border-stone-200 text-stone-600 hover:text-orange-600 flex items-center justify-center shadow-sm">
         <i class="fa-solid fa-circle-question text-base sm:text-lg"></i>
@@ -529,7 +543,169 @@
     </div>
   </div>
 
+  <!-- INSTALL APP INSTRUCTIONS MODAL (FALLBACK FOR IOS / MANUAL INSTALL) -->
+  <div id="installGuideModal" class="fixed inset-0 bg-stone-900/55 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-amber-200">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-sm">
+            <i class="fa-solid fa-mobile-screen-button text-lg"></i>
+          </div>
+          <h3 class="font-game text-xl font-bold text-stone-800">Install WordCross</h3>
+        </div>
+        <button id="closeInstallModalBtn" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-stone-500 mb-4">
+        Install <strong>WordCross</strong> on your home screen or desktop for full-screen gameplay and offline access:
+      </p>
+      <div class="space-y-3 text-xs sm:text-sm text-stone-700">
+        <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200">
+          <div class="font-bold text-amber-900 mb-1"><i class="fa-brands fa-android mr-1.5 text-emerald-600"></i>Android (Chrome / Edge)</div>
+          <p>Tap the browser menu <strong>(&vellip;)</strong> in the top-right corner and select <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200">
+          <div class="font-bold text-stone-900 mb-1"><i class="fa-brands fa-apple mr-1.5 text-stone-800"></i>iPhone &amp; iPad (Safari)</div>
+          <p>Tap the <strong>Share</strong> icon <i class="fa-solid fa-arrow-up-from-bracket text-sky-600"></i> at the bottom of Safari, scroll down, and tap <strong>"Add to Home Screen"</strong>.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200">
+          <div class="font-bold text-stone-900 mb-1"><i class="fa-solid fa-desktop mr-1.5 text-orange-600"></i>Desktop (Chrome / Edge)</div>
+          <p>Click the <strong>Install icon</strong> in the right side of the address bar or open the browser menu and select <strong>"Install WordCross"</strong>.</p>
+        </div>
+      </div>
+      <button id="doneInstallModalBtn" class="btn-tactile mt-5 w-full py-2.5 rounded-xl bg-stone-800 text-white font-bold text-sm">
+        Got It
+      </button>
+    </div>
+  </div>
+
   <script>
+    /**
+     * ============================================================================
+     * 0. PROGRESSIVE WEB APP (PWA) MANIFEST, ICON & SERVICE WORKER SETUP
+     * ============================================================================
+     */
+    let deferredInstallPrompt = null;
+
+    function initPWAFeatures() {
+      // Generate a crisp inline SVG app icon and convert to a PNG Data URL via Canvas
+      const svgIcon = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f97316"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+          <g fill="#ffffff" font-family="Arial, sans-serif" font-weight="bold" font-size="96" text-anchor="middle">
+            <rect x="96" y="96" width="96" height="96" rx="20" fill="rgba(255,255,255,0.95)"/>
+            <text x="144" y="176" fill="#d97706">W</text>
+            <rect x="208" y="96" width="96" height="96" rx="20" fill="rgba(255,255,255,0.95)"/>
+            <text x="256" y="176" fill="#d97706">O</text>
+            <rect x="320" y="96" width="96" height="96" rx="20" fill="rgba(255,255,255,0.95)"/>
+            <text x="368" y="176" fill="#d97706">R</text>
+            <rect x="208" y="208" width="96" height="96" rx="20" fill="rgba(255,255,255,0.95)"/>
+            <text x="256" y="288" fill="#10b981">D</text>
+            <rect x="208" y="320" width="96" height="96" rx="20" fill="rgba(255,255,255,0.95)"/>
+            <text x="256" y="400" fill="#d97706">S</text>
+          </g>
+        </svg>
+      `.trim();
+
+      const svgDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, 512, 512);
+        const pngDataUrl = canvas.toDataURL("image/png");
+
+        const appleLink = document.getElementById("appleTouchIconLink");
+        if (appleLink) appleLink.href = pngDataUrl;
+
+        const manifestObj = {
+          name: "WordCross — Crossword Puzzle Game",
+          short_name: "WordCross",
+          description: "Connect letters on the wheel and solve intersecting crossword puzzles online or offline.",
+          start_url: window.location.href,
+          scope: "./",
+          display: "standalone",
+          orientation: "portrait",
+          background_color: "#fdf8f2",
+          theme_color: "#f59e0b",
+          icons: [
+            {
+              src: pngDataUrl,
+              sizes: "192x192",
+              type: "image/png",
+              purpose: "any maskable"
+            },
+            {
+              src: pngDataUrl,
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "any maskable"
+            }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById("dynamicManifestLink");
+        if (manifestLink) manifestLink.href = manifestUrl;
+      };
+      img.src = svgDataUrl;
+
+      // Register an inline Service Worker via Blob URL when served over HTTPS/localhost
+      if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+        const swCode = `
+          const CACHE_NAME = 'wordcross-pwa-v1';
+          self.addEventListener('install', (event) => {
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              fetch(event.request)
+                .then((response) => {
+                  const copy = response.clone();
+                  caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                  return response;
+                })
+                .catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        try {
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (e) {}
+      }
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById("installAppBtn");
+      if (btn) btn.classList.remove("hidden");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById("installAppBtn");
+      if (btn) btn.classList.add("hidden");
+      showFeedback("WordCross installed on your device!", "success");
+    });
+
     /**
      * ============================================================================
      * WORDCROSS ENGINE — HYBRID OFFLINE + ONLINE LIVE DICTIONARY CROSSWORD APP
@@ -1873,6 +2049,29 @@
     document.getElementById("closeHelpModalBtn").addEventListener("click", closeHelp);
     document.getElementById("gotItBtn").addEventListener("click", closeHelp);
 
+    // Install App button & modal listeners
+    document.getElementById("installAppBtn").addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === "accepted") {
+          deferredInstallPrompt = null;
+        }
+      } else {
+        const modal = document.getElementById("installGuideModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    });
+
+    const closeInstallModal = () => {
+      const modal = document.getElementById("installGuideModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+    document.getElementById("closeInstallModalBtn").addEventListener("click", closeInstallModal);
+    document.getElementById("doneInstallModalBtn").addEventListener("click", closeInstallModal);
+
     window.addEventListener("resize", () => {
       renderGrid();
       renderWheel();
@@ -1880,6 +2079,11 @@
     });
 
     window.addEventListener("DOMContentLoaded", () => {
+      initPWAFeatures();
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
+        const btn = document.getElementById("installAppBtn");
+        if (btn) btn.classList.add("hidden");
+      }
       loadLiveDictCache();
       updateDictionaryStatusUI();
       const restored = loadGameState();
