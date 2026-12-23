@@ -470,7 +470,7 @@
       <!-- Player 1 (Amber) -->
       <div class="flex items-center gap-1.5 min-w-0">
         <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
-        <span id="mpP1Name" class="font-bold text-stone-800 truncate max-w-[85px] sm:max-w-[140px]">Host</span>
+        <span id="mpP1Name" class="font-bold text-stone-800 truncate max-w-[85px] sm:max-w-[140px]">Player 1</span>
         <span id="mpP1Score" class="px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-extrabold">0</span>
       </div>
 
@@ -483,7 +483,7 @@
       <!-- Player 2 (Sky Blue) -->
       <div class="flex items-center gap-1.5 min-w-0 justify-end">
         <span id="mpP2Score" class="px-1.5 py-0.5 rounded-lg bg-sky-100 text-sky-900 font-extrabold">0</span>
-        <span id="mpP2Name" class="font-bold text-stone-800 truncate max-w-[85px] sm:max-w-[140px]">Guest</span>
+        <span id="mpP2Name" class="font-bold text-stone-800 truncate max-w-[85px] sm:max-w-[140px]">Player 2</span>
         <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
       </div>
     </div>
@@ -668,8 +668,8 @@
 
       <!-- Display Name Input -->
       <div class="mb-3">
-        <label for="mpPlayerNameInput" class="block text-[11px] font-extrabold uppercase tracking-wider text-stone-500 mb-1">Your Name</label>
-        <input id="mpPlayerNameInput" type="text" maxlength="16" placeholder="Enter your name"
+        <label for="mpPlayerNameInput" class="block text-[11px] font-extrabold uppercase tracking-wider text-stone-500 mb-1">Your Name (Editable)</label>
+        <input id="mpPlayerNameInput" type="text" maxlength="16" placeholder="Defaults to Player 1 (Host) / Player 2 (Join)"
           class="w-full px-3.5 py-2 rounded-xl bg-stone-50 border-2 border-stone-200 focus:border-sky-500 focus:outline-none text-sm font-bold text-stone-800" />
       </div>
 
@@ -734,8 +734,11 @@
       <!-- Lobby Error / Info Message -->
       <div id="mpLobbyStatusMsg" class="hidden mt-3 px-3 py-2 rounded-xl text-xs font-bold text-center"></div>
 
-      <!-- Player ID footer for cloud sync discoverability -->
-      <div id="mpUserIdFooter" class="hidden mt-3 pt-2 border-t border-stone-100 text-[10px] text-stone-400 text-center break-all"></div>
+      <!-- Version & Player ID footer -->
+      <div class="mt-3 pt-2 border-t border-stone-100 text-[10px] text-stone-400 text-center">
+        <span>Live Sync v13 • Room codes start with E, H, or C</span>
+        <div id="mpUserIdFooter" class="hidden mt-0.5 break-all"></div>
+      </div>
     </div>
   </div>
 
@@ -752,7 +755,7 @@
         </button>
       </div>
       <p class="text-xs text-stone-500 mb-3">
-        Valid English words formed from the wheel that match an expected puzzle word length (but aren't on the grid) count as Bonus Words. Every <strong>10 bonus words</strong> earns <strong>+1 Hint</strong>!
+        Valid English words matching a word length in this puzzle that aren't on the board count as Bonus Words. Every <strong>10 bonus words</strong> earns <strong>+1 Hint</strong>!
       </p>
       <div class="mb-3 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-bold text-amber-900">
         <span>Progress to next bonus hint:</span>
@@ -2071,9 +2074,9 @@
       role: null,      // "p1" (host) | "p2" (guest)
       clientId: `wc_${Math.random().toString(36).slice(2, 10)}`,
       roomCode: "",
-      myName: "Player",
-      p1Name: "Host",
-      p2Name: "Guest",
+      myName: "Player 1",
+      p1Name: "Player 1",
+      p2Name: "Player 2",
       p1Score: 0,
       p2Score: 0,
       p1Words: 0,
@@ -2089,10 +2092,35 @@
 
     function getSavedMpName() {
       try {
-        return localStorage.getItem(MP_NAME_STORAGE_KEY) || "";
+        const saved = (localStorage.getItem(MP_NAME_STORAGE_KEY) || "").trim();
+        if (saved === "Player 1" || saved === "Player 2") return "";
+        return saved;
       } catch (e) {
         return "";
       }
+    }
+
+    function saveMpName(name) {
+      try {
+        const clean = (name || "").trim();
+        // Only persist custom user-edited names; keep defaults dynamic by role
+        if (!clean || clean === "Player 1" || clean === "Player 2") {
+          localStorage.removeItem(MP_NAME_STORAGE_KEY);
+        } else {
+          localStorage.setItem(MP_NAME_STORAGE_KEY, clean);
+        }
+      } catch (e) {}
+    }
+
+    function resolvePlayerName(rawInput, defaultRoleName) {
+      const trimmed = (rawInput || "").trim();
+      if (!trimmed || trimmed === "Player 1" || trimmed === "Player 2") {
+        saveMpName("");
+        return defaultRoleName;
+      }
+      saveMpName(trimmed);
+      return trimmed;
+    }
     }
 
     function saveMpName(name) {
@@ -2252,8 +2280,8 @@
       const prevSolvedCount = gameState.targetWords.filter(w => w.found).length;
       const prevRound = mpSession.round;
 
-      mpSession.p1Name = roomData.p1Name || "Host";
-      mpSession.p2Name = roomData.p2Name || "Guest";
+      mpSession.p1Name = roomData.p1Name || "Player 1";
+      mpSession.p2Name = roomData.p2Name || "Player 2";
       mpSession.p1Score = roomData.p1Score || 0;
       mpSession.p2Score = roomData.p2Score || 0;
       mpSession.p1Words = roomData.p1Words || 0;
@@ -2358,7 +2386,7 @@
       } else if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
         try {
           const topics = getMpTopics(mpSession.roomCode);
-          mpSession.mqttClient.publish(topics.state, JSON.stringify(payload), { qos: 1, retain: true });
+          mpSession.mqttClient.publish(topics.state, JSON.stringify(payload), { qos: 0, retain: true });
         } catch (e) {
           console.warn("MQTT state publish failed:", e);
         }
@@ -2381,7 +2409,7 @@
 
       if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
         const topics = getMpTopics(mpSession.roomCode);
-        mpSession.mqttClient.publish(topics.action, JSON.stringify(envelope), { qos: 1 });
+        mpSession.mqttClient.publish(topics.action, JSON.stringify(envelope), { qos: 0 });
         if (mpSession.role === "p1") {
           publishAuthoritativeMpState(envelope);
         }
@@ -2572,8 +2600,7 @@
       }
 
       const nameInput = document.getElementById("mpPlayerNameInput");
-      const myName = (nameInput.value || "").trim() || "Player 1";
-      saveMpName(myName);
+      const myName = resolvePlayerName(nameInput ? nameInput.value : "", "Player 1");
 
       const selectedDiff = document.getElementById("difficultySelect").value || "medium";
 
@@ -2666,14 +2693,23 @@
         document.getElementById("mpGeneratedCodeDisplay").textContent = roomCode;
         const topics = getMpTopics(roomCode);
 
-        client.subscribe([topics.action], { qos: 1 }, (err) => {
-          if (err) {
-            showMpLobbyMessage("Could not open live room channel. Try again.", "error");
-            return;
-          }
-          publishAuthoritativeMpState({ type: "created", by: "p1", ts: Date.now() });
-          document.getElementById("mpWaitingStatusText").textContent = "Room live! Waiting for Player 2 to join...";
-        });
+        const subscribeHostChannels = () => {
+          if (!mpSession.active || !client.connected) return;
+          client.subscribe([topics.action], { qos: 0 }, (err) => {
+            if (err) {
+              showMpLobbyMessage("Could not open live room channel. Try again.", "error");
+              return;
+            }
+            publishAuthoritativeMpState({ type: "created", by: "p1", ts: Date.now() });
+            if (mpSession.status === "waiting") {
+              document.getElementById("mpWaitingStatusText").textContent = "Room live! Waiting for Player 2 to join...";
+            }
+          });
+        };
+
+        // Re-subscribe and re-publish state if mobile OS briefly pauses WebSocket (e.g. switching to WhatsApp)
+        client.on("connect", subscribeHostChannels);
+        subscribeHostChannels();
 
         client.on("message", (topic, messageBuffer) => {
           if (!mpSession.active) return;
@@ -2702,7 +2738,7 @@
 
       const nameInput = document.getElementById("mpPlayerNameInput");
       const codeInput = document.getElementById("mpJoinCodeInput");
-      const myName = (nameInput.value || "").trim() || "Player 2";
+      const myName = resolvePlayerName(nameInput ? nameInput.value : "", "Player 2");
       const roomCode = (codeInput.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 
       if (roomCode.length < 4) {
@@ -2710,7 +2746,6 @@
         return;
       }
 
-      saveMpName(myName);
       cleanupMpTransport();
       backupSoloStateIfNeeded();
 
@@ -2791,27 +2826,38 @@
             by: "p2",
             senderId: mpSession.clientId,
             ts: Date.now()
-          }), { qos: 1 });
+          }), { qos: 0 });
+        };
+
+        const subscribeGuestChannels = () => {
+          if (!mpSession.active || !client.connected) return;
+          client.subscribe([topics.state, topics.action], { qos: 0 }, (err) => {
+            if (err) {
+              showMpLobbyMessage("Could not join live room channel.", "error");
+              leaveMultiplayerMatch(false);
+              return;
+            }
+            if (activeScreen !== "game") {
+              showMpLobbyMessage(`Found server! Joining room ${roomCode}...`, "info");
+              sendJoinHandshake();
+            }
+          });
         };
 
         mpSession.joinTimeout = setTimeout(() => {
           if (mpSession.active && activeScreen !== "game") {
-            showMpLobbyMessage(`Room "${roomCode}" not found. Make sure Host is waiting on the Room Code screen.`, "error");
+            const hasValidServerPrefix = MP_MQTT_BROKERS.some(b => b.tag === roomCode[0]);
+            const hint = hasValidServerPrefix
+              ? `Room "${roomCode}" not found. Make sure Host is waiting on the Room Code screen.`
+              : `Room "${roomCode}" looks like an older version code. Refresh BOTH devices to v13 and create a new room (starts with E, H, or C).`;
+            showMpLobbyMessage(hint, "error");
             leaveMultiplayerMatch(false);
           }
         }, 12000);
 
-        client.subscribe([topics.state, topics.action], { qos: 1 }, (err) => {
-          if (err) {
-            showMpLobbyMessage("Could not join live room channel.", "error");
-            leaveMultiplayerMatch(false);
-            return;
-          }
-          showMpLobbyMessage(`Found server! Joining room ${roomCode}...`, "info");
-          // Actively request to join right away (do not wait for retained messages)
-          sendJoinHandshake();
-          mpSession.joinRetryTimer = setInterval(sendJoinHandshake, 1600);
-        });
+        client.on("connect", subscribeGuestChannels);
+        subscribeGuestChannels();
+        mpSession.joinRetryTimer = setInterval(sendJoinHandshake, 1600);
 
         client.on("message", (topic, messageBuffer) => {
           if (!mpSession.active) return;
@@ -3604,8 +3650,8 @@
     // 2-Player Live Lobby Listeners
     document.getElementById("openMultiplayerBtn").addEventListener("click", () => {
       const nameInput = document.getElementById("mpPlayerNameInput");
-      if (nameInput && !nameInput.value) {
-        nameInput.value = getSavedMpName() || "";
+      if (nameInput) {
+        nameInput.value = getSavedMpName();
       }
       const diffKey = document.getElementById("difficultySelect").value || "medium";
       document.getElementById("mpSelectedDiffTag").textContent = (DIFFICULTY_CONFIG[diffKey] || DIFFICULTY_CONFIG.medium).label;
@@ -3798,15 +3844,28 @@
       }
     });
 
+    // Heal live 2-Player WebSocket if user switched apps (e.g. to share the room code) and returned
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && mpSession.active && mpSession.transport === "mqtt" && mpSession.mqttClient) {
+        if (mpSession.mqttClient.connected && mpSession.role === "p1") {
+          publishAuthoritativeMpState({ type: "sync", by: "p1", ts: Date.now() });
+        } else if (!mpSession.mqttClient.connected) {
+          try { mpSession.mqttClient.reconnect(); } catch (e) {}
+        }
+      }
+    });
+
     window.addEventListener("DOMContentLoaded", () => {
       initPWAFeatures();
       if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
         const btn = document.getElementById("installAppBtn");
         if (btn) btn.classList.add("hidden");
       }
+
       loadLiveDictCache();
       loadMeaningsCache();
       updateDictionaryStatusUI();
+
       const restored = loadGameState();
       if (!restored) {
         const initialOffline = buildOfflinePuzzleSync(gameState.difficulty);
@@ -3818,25 +3877,25 @@
         gameState.usedRoots.push(initialOffline.rootWord);
         saveGameState();
       }
+
       applySettingsUI();
-      resetMeaningBar();
       showHomeScreen();
 
-      // Auto-open 2-Player Join modal if opened via a ?room=XXXXXX invite link
+      // Auto-open 2-Player Join lobby when launched from a shared ?room=XXXXXX link
       try {
         const params = new URLSearchParams(window.location.search);
-        const inviteCode = (params.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-        if (inviteCode.length >= 4) {
+        const invitedRoom = (params.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (invitedRoom.length >= 4) {
           const nameInput = document.getElementById("mpPlayerNameInput");
-          if (nameInput && !nameInput.value) nameInput.value = getSavedMpName() || "";
           const codeInput = document.getElementById("mpJoinCodeInput");
-          if (codeInput) codeInput.value = inviteCode;
+          if (nameInput) nameInput.value = getSavedMpName();
+          if (codeInput) codeInput.value = invitedRoom;
+          document.getElementById("mpLobbyChoiceView").classList.remove("hidden");
+          document.getElementById("mpWaitingView").classList.add("hidden");
+          showMpLobbyMessage(`Room "${invitedRoom}" ready! Edit your name (or leave blank for Player 2) and tap Join.`, "info");
           const modal = document.getElementById("multiplayerLobbyModal");
-          if (modal) {
-            modal.classList.remove("hidden");
-            modal.classList.add("flex");
-          }
-          showMpLobbyMessage(`Room "${inviteCode}" ready! Enter your name and tap Join.`, "info");
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
         }
       } catch (e) {}
     });
