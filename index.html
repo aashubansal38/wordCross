@@ -401,6 +401,13 @@
           <select id="difficultySelect" aria-label="Select Difficulty"
             class="w-full appearance-none bg-stone-50 border-2 border-stone-200 hover:border-orange-300 text-stone-700 font-bold text-xs sm:text-sm rounded-xl pl-3 pr-8 py-2 focus:outline-none focus:border-orange-500 cursor-pointer transition">
             <option value="easy">Easy (3–4 Letters)</option>
+            <option value="medium" selected>Medium (5–6 Letters)</option>
+            <option value="hard">Hard (7–8 Letters)</option>
+          </select>
+          <i class="fa-solid fa-chevron-down text-xs text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+      </div>
+
       <!-- Primary Action Buttons: Resume, New Solo Game & 2-Player Live -->
       <div class="w-full flex flex-col gap-2">
         <button id="resumeGameBtn" class="btn-tactile w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-game text-lg font-bold shadow-lg flex items-center justify-center gap-2.5">
@@ -2043,7 +2050,7 @@
       } finally {
         if (newGameBtn) newGameBtn.disabled = false;
         if (newGameIcon) newGameIcon.className = "fa-solid fa-wand-magic-sparkles";
-        if (newGameLabel) newGameLabel.textContent = "New Game";
+        if (newGameLabel) newGameLabel.textContent = "1P New Game";
       }
 
       if (incrementLevel) {
@@ -3455,6 +3462,46 @@
         startNextMpRound();
       } else {
         generateNewPuzzle(gameState.difficulty, true);
+      }
+    });
+
+    document.getElementById("bonusModalBtn").addEventListener("click", () => {
+      const modal = document.getElementById("bonusWordsModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+
+    document.getElementById("closeBonusModalBtn").addEventListener("click", () => {
+      const modal = document.getElementById("bonusWordsModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    });
+
+    document.getElementById("helpBtn").addEventListener("click", () => {
+      const modal = document.getElementById("helpModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+
+    const closeHelp = () => {
+      const modal = document.getElementById("helpModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+    document.getElementById("closeHelpModalBtn").addEventListener("click", closeHelp);
+    document.getElementById("gotItBtn").addEventListener("click", closeHelp);
+
+    document.getElementById("installAppBtn").addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === "accepted") {
+          deferredInstallPrompt = null;
+        }
+      } else {
+        const modal = document.getElementById("installGuideModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
       }
     });
 
