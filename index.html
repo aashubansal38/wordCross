@@ -470,8 +470,14 @@
       <!-- Player 1 (Amber) -->
       <div class="flex items-center gap-1.5 min-w-0">
         <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
-        <span id="mpP1Name" class="font-bold text-stone-800 truncate max-w-[85px] sm:max-w-[140px]">Player 1</span>
-        <span id="mpP1Score" class="px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-extrabold">0</span>
+        <div class="min-w-0 leading-tight">
+          <div id="mpP1Name" class="font-bold text-stone-800 truncate max-w-[82px] sm:max-w-[135px]">Player 1</div>
+          <div class="flex items-center gap-1 text-[10px] font-bold">
+            <span id="mpP1StatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span id="mpP1StatusText" class="text-emerald-700">Online</span>
+          </div>
+        </div>
+        <span id="mpP1Score" class="px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-extrabold shrink-0">0</span>
       </div>
 
       <!-- Live Room Code Pill -->
@@ -482,8 +488,14 @@
 
       <!-- Player 2 (Sky Blue) -->
       <div class="flex items-center gap-1.5 min-w-0 justify-end">
-        <span id="mpP2Score" class="px-1.5 py-0.5 rounded-lg bg-sky-100 text-sky-900 font-extrabold">0</span>
-        <span id="mpP2Name" class="font-bold text-stone-800 truncate max-w-[85px] sm:max-w-[140px]">Player 2</span>
+        <span id="mpP2Score" class="px-1.5 py-0.5 rounded-lg bg-sky-100 text-sky-900 font-extrabold shrink-0">0</span>
+        <div class="min-w-0 leading-tight text-right">
+          <div id="mpP2Name" class="font-bold text-stone-800 truncate max-w-[82px] sm:max-w-[135px]">Player 2</div>
+          <div class="flex items-center justify-end gap-1 text-[10px] font-bold">
+            <span id="mpP2StatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span id="mpP2StatusText" class="text-emerald-700">Online</span>
+          </div>
+        </div>
         <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
       </div>
     </div>
@@ -604,7 +616,7 @@
             <div class="font-bold text-sm text-stone-800 flex items-center gap-1.5">
               <i class="fa-solid fa-code-branch text-sky-500"></i>
               <span>App Version</span>
-              <span id="settingsVersionBadge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold">v2026.12.23.02</span>
+              <span id="settingsVersionBadge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold">v2026.12.23.03</span>
             </div>
             <p id="updateCheckStatus" class="text-xs text-stone-500 mt-0.5">
               WordCross PWA • Synced offline &amp; live
@@ -754,66 +766,24 @@
 
       <!-- Version & Player ID footer -->
       <div class="mt-3 pt-2 border-t border-stone-100 text-[10px] text-stone-400 text-center">
-        <span id="mpVersionText">Live Sync v2026.12.23.02 • Room codes start with E, H, or C</span>
+        <span id="mpVersionText">Live Sync v2026.12.23.03 • Room codes start with E, H, or C</span>
         <div id="mpUserIdFooter" class="hidden mt-0.5 break-all"></div>
       </div>
     </div>
   </div>
 
-  <!-- BONUS WORDS DRAWER / MODAL -->
-  <div id="bonusWordsModal" class="fixed inset-0 bg-stone-900/55 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-amber-200">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-star text-amber-500 text-xl"></i>
-          <h3 class="font-game text-xl font-bold text-stone-800">Bonus Words</h3>
-        </div>
-        <button id="closeBonusModalBtn" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+  <!-- 2-PLAYER ROOM CLOSED / PLAYER LEFT MODAL -->
+  <div id="mpRoomClosedModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-2 border-rose-200">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl">
+        <i class="fa-solid fa-door-open"></i>
       </div>
-      <p class="text-xs text-stone-500 mb-3">
-        Valid English words matching a word length in this puzzle that aren't on the board count as Bonus Words. Every <strong>10 bonus words</strong> earns <strong>+1 Hint</strong>!
+      <h3 class="font-game text-xl font-bold text-stone-800">Room Closed</h3>
+      <p id="mpRoomClosedText" class="text-xs sm:text-sm text-stone-600 mt-1.5 mb-5 font-medium">
+        The other player has left the game. This live room has been discarded.
       </p>
-      <div class="mb-3 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-bold text-amber-900">
-        <span>Progress to next bonus hint:</span>
-        <span id="bonusProgressText">0 / 10</span>
-      </div>
-      <div id="bonusWordsList" class="min-h-[110px] max-h-[220px] overflow-y-auto p-3 rounded-2xl bg-stone-50 border border-stone-200 flex flex-wrap gap-2 content-start">
-        <span class="text-xs text-stone-400 italic">No bonus words discovered in this puzzle yet.</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- HOW TO PLAY MODAL -->
-  <div id="helpModal" class="fixed inset-0 bg-stone-900/55 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="font-game text-2xl font-bold text-stone-800">How to Play</h3>
-        <button id="closeHelpModalBtn" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <ul class="space-y-3 text-sm text-stone-600">
-        <li class="flex items-start gap-3">
-          <span class="w-6 h-6 rounded-full bg-orange-100 text-orange-600 font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
-          <span><strong>Connect Letters:</strong> Drag your finger or mouse across the letters on the wheel (or type with your keyboard) to spell words.</span>
-        </li>
-        <li class="flex items-start gap-3">
-          <span class="w-6 h-6 rounded-full bg-orange-100 text-orange-600 font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
-          <span><strong>Fill the Crossword:</strong> Every word in the grid uses only the letters available on the wheel. Solve all intersecting words to complete the level.</span>
-        </li>
-        <li class="flex items-start gap-3">
-          <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
-          <span><strong>Hints & Rewards:</strong> Tap the green <strong>Hint</strong> button to reveal a random letter. Completing a puzzle awards <strong>+1 Hint</strong>!</span>
-        </li>
-        <li class="flex items-start gap-3">
-          <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-600 font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
-          <span><strong>Bonus Words:</strong> Find extra valid words not on the board—every 10 bonus words awards an extra hint. Your game saves automatically!</span>
-        </li>
-      </ul>
-      <button id="gotItBtn" class="btn-tactile mt-6 w-full py-3 rounded-xl bg-stone-800 text-white font-bold text-sm">
-        Got It, Let's Play!
+      <button id="closeMpRoomClosedBtn" class="btn-tactile w-full py-2.5 rounded-xl bg-stone-800 text-white font-bold text-sm shadow-sm">
+        Back to Home
       </button>
     </div>
   </div>
@@ -962,7 +932,7 @@
      * ============================================================================
      */
     // Date-based version format: vYYYY.MM.DD.RR (Year.Month.Day.Revision)
-    const APP_VERSION = "v2026.12.23.02";
+    const APP_VERSION = "v2026.12.23.03";
     let deferredInstallPrompt = null;
 
     // Minimalist full-bleed geometric crossword icon with intersecting words (TOP / WON)
@@ -2103,6 +2073,11 @@
       p2Words: 0,
       round: 1,
       status: "idle",  // "idle" | "waiting" | "playing" | "finished"
+      p1Online: true,
+      p2Online: false,
+      opponentLastSeen: 0,
+      heartbeatTimer: null,
+      presenceCheckTimer: null,
       mqttClient: null,
       joinTimeout: null,
       joinRetryTimer: null,
@@ -2211,6 +2186,7 @@
     }
 
     function cleanupMpTransport() {
+      stopMpPresenceTracking();
       if (mpSession.joinTimeout) {
         clearTimeout(mpSession.joinTimeout);
         mpSession.joinTimeout = null;
@@ -2230,21 +2206,218 @@
       mpSession.joinSent = false;
     }
 
-    function leaveMultiplayerMatch(returnToHome = true) {
-      if (mpSession.active && mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
+    function getCurrentMpRoomObject(lastEvent = null) {
+      return {
+        roomCode: mpSession.roomCode,
+        difficulty: gameState.difficulty,
+        rootWord: gameState.rootWord,
+        wheelLetters: [...gameState.wheelLetters],
+        rows: gameState.rows,
+        cols: gameState.cols,
+        targetWords: JSON.parse(JSON.stringify(gameState.targetWords)),
+        revealedCells: { ...gameState.revealedCells },
+        bonusWords: [...gameState.bonusWords],
+        p1Name: mpSession.p1Name,
+        p2Name: mpSession.p2Name,
+        p1Score: mpSession.p1Score,
+        p2Score: mpSession.p2Score,
+        p1Words: mpSession.p1Words,
+        p2Words: mpSession.p2Words,
+        p1LastSeen: mpSession.role === "p1" ? Date.now() : mpSession.opponentLastSeen,
+        p2LastSeen: mpSession.role === "p2" ? Date.now() : mpSession.opponentLastSeen,
+        round: mpSession.round,
+        status: mpSession.status,
+        senderId: mpSession.clientId,
+        lastEvent: lastEvent || { type: "sync", by: mpSession.role, ts: Date.now() }
+      };
+    }
+
+    async function publishAuthoritativeMpState(lastEvent = null) {
+      if (!mpSession.active || !mpSession.roomCode) return;
+      const snapshot = getCurrentMpRoomObject(lastEvent);
+
+      if (mpSession.transport === "cloud" && window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
+        try {
+          await window.WordCrossCloud.updateRoom(mpSession.roomCode, snapshot);
+        } catch (e) {}
+        return;
+      }
+
+      if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
         const topics = getMpTopics(mpSession.roomCode);
         try {
-          mpSession.mqttClient.publish(topics.action, JSON.stringify({
-            type: "leave",
-            by: mpSession.role,
-            senderId: mpSession.clientId,
-            ts: Date.now()
-          }));
-          if (mpSession.role === "p1") {
-            // Clear retained room state so expired rooms aren't picked up later
-            mpSession.mqttClient.publish(topics.state, "", { retain: true });
-          }
+          mpSession.mqttClient.publish(topics.state, JSON.stringify(snapshot), { qos: 0, retain: true });
         } catch (e) {}
+      }
+    }
+
+    function updateMpPresenceUI() {
+      if (!mpSession.active) return;
+
+      const myConnected = isInternetAvailable() &&
+        (mpSession.transport !== "mqtt" || Boolean(mpSession.mqttClient && mpSession.mqttClient.connected));
+
+      const oppAge = mpSession.opponentLastSeen ? (Date.now() - mpSession.opponentLastSeen) : Infinity;
+      const oppOnline = mpSession.status === "playing" && oppAge < 10000;
+
+      mpSession.p1Online = mpSession.role === "p1" ? myConnected : oppOnline;
+      mpSession.p2Online = mpSession.role === "p2" ? myConnected : oppOnline;
+
+      const applyBadge = (dotId, textId, isOnline, isWaiting) => {
+        const dot = document.getElementById(dotId);
+        const text = document.getElementById(textId);
+        if (!dot || !text) return;
+        if (isWaiting) {
+          dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse";
+          text.className = "text-amber-600";
+          text.textContent = "Waiting";
+        } else if (isOnline) {
+          dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
+          text.className = "text-emerald-700";
+          text.textContent = "Online";
+        } else {
+          dot.className = "w-1.5 h-1.5 rounded-full bg-rose-400";
+          text.className = "text-rose-600";
+          text.textContent = "Offline";
+        }
+      };
+
+      applyBadge("mpP1StatusDot", "mpP1StatusText", mpSession.p1Online, false);
+      applyBadge("mpP2StatusDot", "mpP2StatusText", mpSession.p2Online, mpSession.status === "waiting");
+
+      const liveDot = document.getElementById("mpLiveDot");
+      if (liveDot) {
+        liveDot.className = (mpSession.p1Online && mpSession.p2Online)
+          ? "w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"
+          : "w-1.5 h-1.5 rounded-full bg-amber-400";
+      }
+    }
+
+    function stopMpPresenceTracking() {
+      if (mpSession.heartbeatTimer) {
+        clearInterval(mpSession.heartbeatTimer);
+        mpSession.heartbeatTimer = null;
+      }
+      if (mpSession.presenceCheckTimer) {
+        clearInterval(mpSession.presenceCheckTimer);
+        mpSession.presenceCheckTimer = null;
+      }
+    }
+
+    function startMpPresenceTracking() {
+      stopMpPresenceTracking();
+      mpSession.opponentLastSeen = Date.now();
+      updateMpPresenceUI();
+
+      // Broadcast lightweight presence heartbeat every 3.5 seconds
+      mpSession.heartbeatTimer = setInterval(() => {
+        if (!mpSession.active || mpSession.status !== "playing") return;
+        if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
+          const topics = getMpTopics(mpSession.roomCode);
+          try {
+            mpSession.mqttClient.publish(topics.action, JSON.stringify({
+              type: "ping",
+              by: mpSession.role,
+              name: mpSession.myName,
+              senderId: mpSession.clientId,
+              ts: Date.now()
+            }), { qos: 0 });
+          } catch (e) {}
+        } else if (mpSession.transport === "cloud" && window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
+          const field = mpSession.role === "p1" ? "p1LastSeen" : "p2LastSeen";
+          window.WordCrossCloud.updateRoom(mpSession.roomCode, {
+            [field]: Date.now(),
+            senderId: mpSession.clientId
+          }).catch(() => {});
+        }
+      }, 3500);
+
+      // Refresh online/offline badges every 2 seconds
+      mpSession.presenceCheckTimer = setInterval(() => {
+        if (mpSession.active) updateMpPresenceUI();
+      }, 2000);
+    }
+
+    function enterLiveMpGameScreen() {
+      if (mpSession.joinTimeout) {
+        clearTimeout(mpSession.joinTimeout);
+        mpSession.joinTimeout = null;
+      }
+      if (mpSession.joinRetryTimer) {
+        clearInterval(mpSession.joinRetryTimer);
+        mpSession.joinRetryTimer = null;
+      }
+
+      const lobbyModal = document.getElementById("multiplayerLobbyModal");
+      if (lobbyModal) {
+        lobbyModal.classList.add("hidden");
+        lobbyModal.classList.remove("flex");
+      }
+
+      const bar = document.getElementById("mpScoreboardBar");
+      if (bar) bar.classList.remove("hidden");
+      const miniCode = document.getElementById("mpRoomCodeMini");
+      if (miniCode) miniCode.textContent = mpSession.roomCode;
+      const backLabel = document.getElementById("backHomeLabel");
+      if (backLabel) backLabel.textContent = "Leave";
+
+      startMpPresenceTracking();
+      showGameScreen();
+      updateMpPresenceUI();
+    }
+
+    function handleOpponentLeftRoom(leaverName) {
+      if (!mpSession.active) return;
+      const displayName = (leaverName || (mpSession.role === "p1" ? mpSession.p2Name : mpSession.p1Name) || "The other player").trim();
+
+      // Ensure retained MQTT state is also discarded so nobody can rejoin the closed room
+      if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected && mpSession.roomCode) {
+        try {
+          const topics = getMpTopics(mpSession.roomCode);
+          mpSession.mqttClient.publish(topics.state, "", { retain: true });
+        } catch (e) {}
+      }
+
+      // Discard the match locally without bouncing another leave packet back
+      leaveMultiplayerMatch(true, true);
+
+      const modal = document.getElementById("mpRoomClosedModal");
+      const textEl = document.getElementById("mpRoomClosedText");
+      if (textEl) {
+        textEl.innerHTML = `<strong class="text-stone-900">${displayName}</strong> has left the game. The live room has been discarded.`;
+      }
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function leaveMultiplayerMatch(returnToHome = true, silent = false) {
+      if (!silent && mpSession.active && mpSession.roomCode) {
+        const leavePayload = {
+          type: "leave",
+          by: mpSession.role,
+          name: mpSession.myName,
+          senderId: mpSession.clientId,
+          ts: Date.now()
+        };
+
+        if (mpSession.transport === "mqtt" && mpSession.mqttClient && mpSession.mqttClient.connected) {
+          const topics = getMpTopics(mpSession.roomCode);
+          try {
+            mpSession.mqttClient.publish(topics.action, JSON.stringify(leavePayload), { qos: 0 });
+            // Always clear retained room state when either player leaves so the room is discarded
+            mpSession.mqttClient.publish(topics.state, "", { retain: true });
+          } catch (e) {}
+        } else if (mpSession.transport === "cloud" && window.WordCrossCloud && window.WordCrossCloud.isAvailable()) {
+          window.WordCrossCloud.updateRoom(mpSession.roomCode, {
+            status: "discarded",
+            leftBy: mpSession.role,
+            leftByName: mpSession.myName,
+            senderId: mpSession.clientId,
+            lastEvent: leavePayload
+          }).catch(() => {});
+        }
       }
       cleanupMpTransport();
       mpSession.active = false;
@@ -2252,6 +2425,9 @@
       mpSession.role = null;
       mpSession.roomCode = "";
       mpSession.status = "idle";
+      mpSession.p1Online = true;
+      mpSession.p2Online = false;
+      mpSession.opponentLastSeen = 0;
       isLevelCompleting = false;
 
       restoreSoloStateIfNeeded();
@@ -2290,6 +2466,18 @@
 
     function applyMpRoomSnapshot(roomData, animateCoords = new Set(), animClass = "anim-pop") {
       if (!roomData) return;
+
+      // If the other player discarded/left the room on Cloud sync, close it immediately
+      if (roomData.status === "discarded" && roomData.senderId !== mpSession.clientId) {
+        const leaver = roomData.leftByName || (roomData.leftBy === "p1" ? mpSession.p1Name : mpSession.p2Name);
+        handleOpponentLeftRoom(leaver);
+        return;
+      }
+
+      const oppLastSeenField = mpSession.role === "p1" ? roomData.p2LastSeen : roomData.p1LastSeen;
+      if (typeof oppLastSeenField === "number" && oppLastSeenField > mpSession.opponentLastSeen) {
+        mpSession.opponentLastSeen = oppLastSeenField;
+      }
 
       const prevSolvedCount = gameState.targetWords.filter(w => w.found).length;
       const prevRound = mpSession.round;
@@ -2335,6 +2523,7 @@
         renderWheel();
       }
       updateStatsUI();
+      updateMpPresenceUI();
 
       const newSolvedCount = gameState.targetWords.filter(w => w.found).length;
       if (newSolvedCount > prevSolvedCount || roomData.status === "finished") {
@@ -2381,6 +2570,16 @@
 
     function handleIncomingMpAction(action) {
       if (!action || action.senderId === mpSession.clientId) return;
+
+      // Any message from the opponent confirms they are online right now
+      mpSession.opponentLastSeen = Date.now();
+      updateMpPresenceUI();
+
+      if (action.type === "ping") {
+        if (action.by === "p1" && action.name) mpSession.p1Name = action.name.slice(0, 16);
+        if (action.by === "p2" && action.name) mpSession.p2Name = action.name.slice(0, 16);
+        return;
+      }
 
       if (action.type === "join" && mpSession.role === "p1") {
         mpSession.p2Name = (action.name || "Player 2").slice(0, 16);
@@ -2485,8 +2684,8 @@
       }
 
       if (action.type === "leave") {
-        showFeedback("Opponent left the live room.", "warning");
-        setTimeout(() => leaveMultiplayerMatch(true), 1500);
+        const leaverName = action.name || (action.by === "p1" ? mpSession.p1Name : mpSession.p2Name);
+        handleOpponentLeftRoom(leaverName);
       }
     }
 
@@ -2732,9 +2931,9 @@
           }
 
           const existing = await window.WordCrossCloud.getRoom(roomCode);
-          if (!existing) {
-            showMpLobbyMessage(`Room "${roomCode}" not found. Check the code and try again.`, "error");
-            leaveMultiplayerMatch(false);
+          if (!existing || existing.status === "discarded") {
+            showMpLobbyMessage(`Room "${roomCode}" not found or has already ended.`, "error");
+            leaveMultiplayerMatch(false, true);
             return;
           }
 
@@ -3638,6 +3837,13 @@
     };
     document.getElementById("closeMpLobbyBtn").addEventListener("click", closeMpLobby);
     document.getElementById("mpCancelWaitBtn").addEventListener("click", closeMpLobby);
+    document.getElementById("closeMpRoomClosedBtn").addEventListener("click", () => {
+      const modal = document.getElementById("mpRoomClosedModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    });
     document.getElementById("mpCreateRoomBtn").addEventListener("click", createLiveRoom);
     document.getElementById("mpJoinRoomBtn").addEventListener("click", joinLiveRoom);
     document.getElementById("mpCopyCodeBtn").addEventListener("click", () => {
@@ -3835,6 +4041,14 @@
         } else if (!mpSession.mqttClient.connected) {
           try { mpSession.mqttClient.reconnect(); } catch (e) {}
         }
+        updateMpPresenceUI();
+      }
+    });
+
+    // Notify opponent and discard room if the player closes the browser/app tab during a live match
+    window.addEventListener("pagehide", () => {
+      if (mpSession.active && mpSession.roomCode) {
+        leaveMultiplayerMatch(false, false);
       }
     });
 
