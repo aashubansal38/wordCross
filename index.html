@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="WordCross" />
-  <link id="dynamicManifestLink" rel="manifest" />
+  <link rel="manifest" href="./manifest.json" />
   <link id="appleTouchIconLink" rel="apple-touch-icon" />
   <title>WordCross — Wordscapes-Style Crossword Puzzle</title>
   <!-- Tailwind CSS for responsive layout & utility classes -->
@@ -49,9 +49,10 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
       background: linear-gradient(165deg, var(--bg-gradient-top) 0%, var(--bg-gradient-bottom) 100%);
       color: var(--text-main);
-      min-height: 100dvh;
+      height: 100dvh;
+      max-height: 100dvh;
       margin: 0;
-      overflow-x: hidden;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
     }
@@ -69,26 +70,26 @@
     /* Crossword Grid & Tile Styling */
     .crossword-board {
       display: grid;
-      gap: 5px;
-      padding: 12px;
+      gap: 4px;
+      padding: 8px;
       background: rgba(255, 255, 255, 0.65);
       border: 2px solid rgba(234, 219, 200, 0.9);
-      border-radius: 22px;
-      box-shadow: 0 12px 32px -8px rgba(72, 52, 34, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      border-radius: 18px;
+      box-shadow: 0 10px 26px -8px rgba(72, 52, 34, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(8px);
       transition: all 0.3s ease;
     }
 
     .cw-cell {
-      width: var(--cell-size, 42px);
-      height: var(--cell-size, 42px);
-      border-radius: 10px;
+      width: var(--cell-size, 36px);
+      height: var(--cell-size, 36px);
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      font-size: calc(var(--cell-size, 42px) * 0.56);
+      font-size: calc(var(--cell-size, 36px) * 0.56);
       text-transform: uppercase;
       position: relative;
       transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease;
@@ -167,8 +168,8 @@
     /* Letter Wheel Styling */
     .wheel-container {
       position: relative;
-      width: 248px;
-      height: 248px;
+      width: clamp(190px, 28dvh, 250px);
+      height: clamp(190px, 28dvh, 250px);
       border-radius: 50%;
       background: var(--wheel-bg);
       border: 4px solid var(--wheel-ring);
@@ -177,7 +178,7 @@
       touch-action: none;
     }
 
-    @media (min-width: 640px) {
+    @media (min-width: 1024px) {
       .wheel-container {
         width: 268px;
         height: 268px;
@@ -186,17 +187,17 @@
 
     .wheel-node {
       position: absolute;
-      width: 54px;
-      height: 54px;
-      margin-left: -27px;
-      margin-top: -27px;
+      width: clamp(42px, 6.2dvh, 54px);
+      height: clamp(42px, 6.2dvh, 54px);
+      margin-left: calc(clamp(42px, 6.2dvh, 54px) / -2);
+      margin-top: calc(clamp(42px, 6.2dvh, 54px) / -2);
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      font-size: 1.55rem;
+      font-size: clamp(1.2rem, 2.6dvh, 1.55rem);
       color: #2c241e;
       background: linear-gradient(180deg, #ffffff 0%, #f5ece0 100%);
       border: 2px solid #e3d3bf;
@@ -271,110 +272,108 @@
 
 <body class="bg-pattern">
   <!-- TOP NAVIGATION BAR -->
-  <header class="w-full max-w-5xl mx-auto px-3 sm:px-6 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2 z-20">
+  <header class="w-full max-w-5xl mx-auto px-3 sm:px-6 pt-2 pb-1 flex items-center justify-between gap-1.5 z-20 shrink-0">
     <!-- Brand & Level Indicator -->
-    <div class="flex items-center gap-2.5">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-md">
-        <i class="fa-solid fa-table-cells text-lg"></i>
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-md shrink-0">
+        <i class="fa-solid fa-table-cells text-sm sm:text-lg"></i>
       </div>
-      <div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="font-game text-xl sm:text-2xl font-bold tracking-tight text-stone-800 leading-none">WordCross</h1>
-          <span id="levelBadge" class="px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <h1 class="font-game text-lg sm:text-2xl font-bold tracking-tight text-stone-800 leading-none">WordCross</h1>
+          <span id="levelBadge" class="px-2 py-0.5 text-[11px] sm:text-xs font-extrabold rounded-full bg-amber-100 text-amber-800 border border-amber-300">
             Level 1
           </span>
-          <span id="dictStatusBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1" title="Dictionary connection mode">
+          <span id="dictStatusBadge" class="px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1" title="Dictionary connection mode">
             <span id="dictStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span id="dictStatusText">Online Dictionary</span>
+            <span id="dictStatusText" class="hidden xs:inline sm:inline">Online</span>
           </span>
         </div>
-        <p class="text-[11px] sm:text-xs text-stone-500 font-medium mt-0.5">Connect letters • Solve the grid</p>
+        <p class="hidden sm:block text-xs text-stone-500 font-medium mt-0.5">Connect letters • Solve the grid</p>
       </div>
     </div>
 
-    <!-- Right Controls: Difficulty Selector, New Game, Help -->
-    <div class="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
+    <!-- Right Controls: Difficulty Selector, New Game, Install, Help -->
+    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
       <!-- Difficulty Selector -->
       <div class="relative">
         <select id="difficultySelect" aria-label="Select Difficulty"
-          class="appearance-none bg-white/90 border-2 border-stone-200 hover:border-orange-300 text-stone-700 font-bold text-xs sm:text-sm rounded-xl pl-3 pr-8 py-2 shadow-sm focus:outline-none focus:border-orange-500 cursor-pointer transition">
-          <option value="easy">Easy (3–4 Letters)</option>
-          <option value="medium" selected>Medium (5–6 Letters)</option>
-          <option value="hard">Hard (7–8 Letters)</option>
+          class="appearance-none bg-white/90 border-2 border-stone-200 hover:border-orange-300 text-stone-700 font-bold text-[11px] sm:text-sm rounded-xl pl-2.5 pr-6 sm:pl-3 sm:pr-8 py-1.5 sm:py-2 shadow-sm focus:outline-none focus:border-orange-500 cursor-pointer transition">
+          <option value="easy">Easy (3–4)</option>
+          <option value="medium" selected>Med (5–6)</option>
+          <option value="hard">Hard (7–8)</option>
         </select>
-        <i class="fa-solid fa-chevron-down text-xs text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <i class="fa-solid fa-chevron-down text-[10px] text-stone-400 absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
       </div>
 
       <!-- New Game Button -->
-      <button id="newGameBtn" class="btn-tactile flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold text-xs sm:text-sm shadow-md">
+      <button id="newGameBtn" class="btn-tactile flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold text-[11px] sm:text-sm shadow-md">
         <i id="newGameIcon" class="fa-solid fa-wand-magic-sparkles"></i>
-        <span id="newGameLabel">New Game</span>
+        <span id="newGameLabel">New</span>
       </button>
 
       <!-- Install App Button (PWA) -->
       <button id="installAppBtn" title="Install WordCross on your device" aria-label="Install App"
-        class="btn-tactile flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs sm:text-sm shadow-md">
+        class="btn-tactile flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs sm:text-sm shadow-md">
         <i class="fa-solid fa-download text-amber-400"></i>
         <span class="hidden sm:inline">Install App</span>
       </button>
 
       <!-- How to Play Button -->
-      <button id="helpBtn" aria-label="How to Play" class="btn-tactile w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/90 border-2 border-stone-200 text-stone-600 hover:text-orange-600 flex items-center justify-center shadow-sm">
-        <i class="fa-solid fa-circle-question text-base sm:text-lg"></i>
+      <button id="helpBtn" aria-label="How to Play" class="btn-tactile w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white/90 border-2 border-stone-200 text-stone-600 hover:text-orange-600 flex items-center justify-center shadow-sm">
+        <i class="fa-solid fa-circle-question text-sm sm:text-lg"></i>
       </button>
     </div>
   </header>
 
   <!-- STATS & PROGRESS SUB-BAR -->
-  <div class="w-full max-w-5xl mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
-    <div class="flex items-center gap-3 sm:gap-5 bg-white/75 backdrop-blur-sm px-3.5 py-1.5 rounded-full border border-stone-200/80 shadow-sm">
-      <div class="flex items-center gap-1.5 font-bold text-stone-700">
+  <div class="w-full max-w-5xl mx-auto px-3 sm:px-6 py-1 flex items-center justify-between gap-2 text-[11px] sm:text-sm shrink-0">
+    <div class="flex items-center gap-2.5 sm:gap-5 bg-white/75 backdrop-blur-sm px-3 py-1 rounded-full border border-stone-200/80 shadow-sm">
+      <div class="flex items-center gap-1 font-bold text-stone-700">
         <i class="fa-solid fa-trophy text-amber-500"></i>
         <span>Score: <strong id="scoreDisplay" class="text-stone-900">0</strong></span>
       </div>
-      <div class="w-px h-3.5 bg-stone-300"></div>
-      <div class="flex items-center gap-1.5 font-bold text-stone-700">
+      <div class="w-px h-3 bg-stone-300"></div>
+      <div class="flex items-center gap-1 font-bold text-stone-700">
         <i class="fa-solid fa-check-double text-emerald-500"></i>
         <span>Words: <strong id="progressDisplay" class="text-stone-900">0 / 0</strong></span>
       </div>
     </div>
 
     <!-- Bonus Words Pill Button -->
-    <button id="bonusModalBtn" class="btn-tactile flex items-center gap-2 bg-white/85 hover:bg-white px-3.5 py-1.5 rounded-full border border-amber-200 shadow-sm font-bold text-amber-800">
+    <button id="bonusModalBtn" class="btn-tactile flex items-center gap-1.5 bg-white/85 hover:bg-white px-3 py-1 rounded-full border border-amber-200 shadow-sm font-bold text-amber-800">
       <i class="fa-solid fa-star text-amber-500"></i>
       <span>Bonus: <strong id="bonusCountDisplay">0</strong></span>
       <span class="hidden sm:inline text-[11px] text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded-full" id="bonusNextHintBadge">3 = +1 Hint</span>
     </button>
   </div>
 
-  <!-- MAIN GAME AREA -->
-  <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-2 flex flex-col lg:flex-row items-center justify-center gap-4 lg:gap-10">
+  <!-- MAIN GAME AREA (FITS 100% WITHIN REMAINING VIEWPORT HEIGHT) -->
+  <main class="flex-1 min-h-0 w-full max-w-5xl mx-auto px-3 sm:px-6 py-1 flex flex-col lg:flex-row items-center justify-between lg:justify-center gap-1.5 lg:gap-10 overflow-hidden">
     
     <!-- LEFT / TOP: CROSSWORD BOARD CONTAINER -->
-    <section class="w-full lg:flex-1 flex flex-col items-center justify-center min-h-[240px] sm:min-h-[320px]" aria-label="Crossword Grid">
-      <div id="gridWrapper" class="flex items-center justify-center w-full overflow-hidden py-1">
+    <section id="boardSection" class="w-full flex-1 min-h-0 flex flex-col items-center justify-center overflow-hidden" aria-label="Crossword Grid">
+      <div id="gridWrapper" class="flex items-center justify-center w-full flex-1 min-h-0 overflow-hidden">
         <div id="crosswordGrid" class="crossword-board"></div>
       </div>
 
       <!-- Compact Word Checklist Pill Strip -->
-      <div id="wordLengthHints" class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 max-w-lg px-2"></div>
+      <div id="wordLengthHints" class="mt-1 flex flex-wrap items-center justify-center gap-1 max-w-lg px-1 max-h-[42px] overflow-hidden shrink-0"></div>
     </section>
 
     <!-- RIGHT / BOTTOM: INTERACTIVE LETTER WHEEL & CONTROLS -->
-    <section class="w-full lg:w-[340px] flex flex-col items-center justify-center pb-4 lg:pb-0" aria-label="Letter Wheel Controls">
+    <section id="wheelSection" class="w-full lg:w-[340px] flex flex-col items-center justify-center pb-2 lg:pb-0 shrink-0" aria-label="Letter Wheel Controls">
       
-      <!-- Feedback Toast / Status Message -->
-      <div class="h-7 flex items-center justify-center mb-1">
-        <div id="feedbackToast" class="opacity-0 transition-all duration-200 px-3.5 py-1 rounded-full text-xs font-bold shadow-sm">
+      <!-- Combined Compact Status & Swiped Word Preview Bar -->
+      <div class="h-9 sm:h-11 flex items-center justify-center mb-1.5 w-full relative">
+        <!-- Feedback Toast Overlay -->
+        <div id="feedbackToast" class="opacity-0 pointer-events-none transition-all duration-200 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shadow-md absolute z-20">
           Great word!
         </div>
-      </div>
-
-      <!-- Current Swiped/Typed Word Preview Banner -->
-      <div class="h-12 flex items-center justify-center mb-3 w-full">
-        <div id="wordPreviewBanner" class="min-w-[110px] h-11 px-5 rounded-2xl bg-white/95 border-2 border-orange-200 shadow-md flex items-center justify-center gap-2 font-game text-2xl font-bold tracking-widest text-stone-800 transition-all duration-150 opacity-0 scale-95">
+        <!-- Current Swiped/Typed Word Preview Banner -->
+        <div id="wordPreviewBanner" class="min-w-[96px] h-8 sm:h-10 px-4 rounded-2xl bg-white/95 border-2 border-orange-200 shadow-sm flex items-center justify-center gap-2 font-game text-lg sm:text-2xl font-bold tracking-widest text-stone-800 transition-all duration-150 opacity-0 scale-95">
           <span id="wordPreviewText"></span>
-          <i id="wordCheckingSpinner" class="fa-solid fa-circle-notch fa-spin text-sm text-orange-500 hidden"></i>
+          <i id="wordCheckingSpinner" class="fa-solid fa-circle-notch fa-spin text-xs text-orange-500 hidden"></i>
         </div>
       </div>
 
@@ -382,13 +381,13 @@
       <div class="relative flex items-center justify-center">
         <!-- Shuffle Button (Bottom-Left of Wheel) -->
         <button id="shuffleBtn" title="Shuffle Letters" aria-label="Shuffle Letters"
-          class="btn-tactile absolute -left-4 sm:-left-6 bottom-1 w-11 h-11 rounded-full bg-white border-2 border-stone-200 shadow-md flex items-center justify-center text-stone-700 hover:text-orange-600 z-20">
-          <i class="fa-solid fa-shuffle text-base"></i>
+          class="btn-tactile absolute -left-5 sm:-left-6 bottom-0.5 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border-2 border-stone-200 shadow-md flex items-center justify-center text-stone-700 hover:text-orange-600 z-20">
+          <i class="fa-solid fa-shuffle text-sm sm:text-base"></i>
         </button>
 
         <!-- Hint Button (Bottom-Right of Wheel) -->
         <button id="hintBtn" title="Reveal a Random Letter" aria-label="Use Hint"
-          class="btn-tactile absolute -right-4 sm:-right-6 bottom-1 h-11 px-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white border-2 border-emerald-400 shadow-md flex items-center gap-1.5 font-bold text-sm z-20">
+          class="btn-tactile absolute -right-5 sm:-right-6 bottom-0.5 h-10 sm:h-11 px-3 sm:px-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white border-2 border-emerald-400 shadow-md flex items-center gap-1 font-bold text-xs sm:text-sm z-20">
           <i class="fa-solid fa-lightbulb text-amber-200"></i>
           <span id="hintCountDisplay">3</span>
         </button>
@@ -396,8 +395,8 @@
         <!-- Wheel Surface -->
         <div id="letterWheel" class="wheel-container">
           <!-- Center Decorative Hub -->
-          <div class="absolute inset-0 m-auto w-14 h-14 rounded-full bg-orange-50/90 border border-orange-200/70 flex items-center justify-center pointer-events-none">
-            <i class="fa-solid fa-feather-pointed text-orange-300 text-lg"></i>
+          <div class="absolute inset-0 m-auto w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-orange-50/90 border border-orange-200/70 flex items-center justify-center pointer-events-none">
+            <i class="fa-solid fa-feather-pointed text-orange-300 text-base sm:text-lg"></i>
           </div>
           <!-- SVG Canvas for Glowing Drag Connectors -->
           <svg id="wheelSvg" class="absolute inset-0 w-full h-full pointer-events-none z-5">
@@ -407,15 +406,15 @@
                 <feComposite in="SourceGraphic" in2="blur" operator="over" />
               </filter>
             </defs>
-            <polyline id="wheelLine" points="" fill="none" stroke="#f97316" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.78" filter="url(#glow)" />
+            <polyline id="wheelLine" points="" fill="none" stroke="#f97316" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.78" filter="url(#glow)" />
           </svg>
           <!-- Letter Nodes injected dynamically -->
           <div id="wheelNodesLayer" class="absolute inset-0"></div>
         </div>
       </div>
 
-      <!-- Keyboard Helper Caption -->
-      <p class="mt-3 text-[11px] text-stone-500 font-medium text-center">
+      <!-- Keyboard Helper Caption (Desktop only to save mobile vertical height) -->
+      <p class="hidden lg:block mt-2.5 text-[11px] text-stone-500 font-medium text-center">
         Drag across letters, tap nodes, or type on your keyboard
       </p>
     </section>
@@ -589,7 +588,7 @@
     let deferredInstallPrompt = null;
 
     function initPWAFeatures() {
-      // Generate a crisp inline SVG app icon and convert to a PNG Data URL via Canvas
+      // Generate Apple Touch Icon PNG for iOS Home Screen
       const svgIcon = `
         <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
           <defs>
@@ -623,72 +622,14 @@
       const img = new Image();
       img.onload = () => {
         ctx.drawImage(img, 0, 0, 512, 512);
-        const pngDataUrl = canvas.toDataURL("image/png");
-
         const appleLink = document.getElementById("appleTouchIconLink");
-        if (appleLink) appleLink.href = pngDataUrl;
-
-        const manifestObj = {
-          name: "WordCross — Crossword Puzzle Game",
-          short_name: "WordCross",
-          description: "Connect letters on the wheel and solve intersecting crossword puzzles online or offline.",
-          start_url: window.location.href,
-          scope: "./",
-          display: "standalone",
-          orientation: "portrait",
-          background_color: "#fdf8f2",
-          theme_color: "#f59e0b",
-          icons: [
-            {
-              src: pngDataUrl,
-              sizes: "192x192",
-              type: "image/png",
-              purpose: "any maskable"
-            },
-            {
-              src: pngDataUrl,
-              sizes: "512x512",
-              type: "image/png",
-              purpose: "any maskable"
-            }
-          ]
-        };
-
-        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
-        const manifestUrl = URL.createObjectURL(manifestBlob);
-        const manifestLink = document.getElementById("dynamicManifestLink");
-        if (manifestLink) manifestLink.href = manifestUrl;
+        if (appleLink) appleLink.href = canvas.toDataURL("image/png");
       };
       img.src = svgDataUrl;
 
-      // Register an inline Service Worker via Blob URL when served over HTTPS/localhost
-      if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
-        const swCode = `
-          const CACHE_NAME = 'wordcross-pwa-v1';
-          self.addEventListener('install', (event) => {
-            self.skipWaiting();
-          });
-          self.addEventListener('activate', (event) => {
-            event.waitUntil(self.clients.claim());
-          });
-          self.addEventListener('fetch', (event) => {
-            if (event.request.method !== 'GET') return;
-            event.respondWith(
-              fetch(event.request)
-                .then((response) => {
-                  const copy = response.clone();
-                  caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
-                  return response;
-                })
-                .catch(() => caches.match(event.request))
-            );
-          });
-        `;
-        try {
-          const swBlob = new Blob([swCode], { type: "application/javascript" });
-          const swUrl = URL.createObjectURL(swBlob);
-          navigator.serviceWorker.register(swUrl).catch(() => {});
-        } catch (e) {}
+      // Register real static Service Worker file (required by Chrome for PWA installability)
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
       }
     }
 
@@ -932,13 +873,13 @@
       if (!badge || !dot || !text) return;
 
       if (isInternetAvailable()) {
-        badge.className = "px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1";
+        badge.className = "px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1";
         dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
-        text.textContent = "Online Dictionary";
+        text.textContent = "Online";
       } else {
-        badge.className = "px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1";
+        badge.className = "px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1";
         dot.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
-        text.textContent = "Offline Dictionary";
+        text.textContent = "Offline";
       }
     }
 
@@ -1385,7 +1326,7 @@
       } finally {
         if (newGameBtn) newGameBtn.disabled = false;
         if (newGameIcon) newGameIcon.className = "fa-solid fa-wand-magic-sparkles";
-        if (newGameLabel) newGameLabel.textContent = "New Game";
+        if (newGameLabel) newGameLabel.textContent = "New";
       }
 
       if (incrementLevel) {
@@ -1420,13 +1361,22 @@
       const cols = Math.max(gameState.cols, 4);
       const rows = Math.max(gameState.rows, 4);
       const isDesktop = window.innerWidth >= 1024;
-      const maxBoardWidth = isDesktop ? Math.min(540, window.innerWidth * 0.52) : Math.min(440, window.innerWidth - 36);
-      const maxBoardHeight = isDesktop ? window.innerHeight * 0.62 : window.innerHeight * 0.36;
+      const gridWrapper = document.getElementById("gridWrapper");
 
-      const sizeByWidth = Math.floor((maxBoardWidth - 28 - (cols - 1) * 5) / cols);
-      const sizeByHeight = Math.floor((maxBoardHeight - 28 - (rows - 1) * 5) / rows);
+      const availW = gridWrapper && gridWrapper.clientWidth > 0
+        ? gridWrapper.clientWidth - 16
+        : (isDesktop ? Math.min(540, window.innerWidth * 0.52) : window.innerWidth - 28);
+
+      const availH = gridWrapper && gridWrapper.clientHeight > 0
+        ? gridWrapper.clientHeight - 12
+        : (isDesktop ? window.innerHeight * 0.62 : window.innerHeight * 0.34);
+
+      const gap = 4;
+      const padding = 16;
+      const sizeByWidth = Math.floor((availW - padding - (cols - 1) * gap) / cols);
+      const sizeByHeight = Math.floor((availH - padding - (rows - 1) * gap) / rows);
       const rawSize = Math.min(sizeByWidth, sizeByHeight);
-      return Math.max(28, Math.min(48, rawSize));
+      return Math.max(20, Math.min(46, rawSize));
     }
 
     function renderGrid(animatedCells = new Set(), animClass = "anim-pop") {
@@ -1722,7 +1672,8 @@
       if (!document.getElementById("levelCompleteModal").classList.contains("hidden") ||
           !document.getElementById("helpModal").classList.contains("hidden") ||
           !document.getElementById("bonusWordsModal").classList.contains("hidden") ||
-          !document.getElementById("confirmNewModal").classList.contains("hidden")) {
+          !document.getElementById("confirmNewModal").classList.contains("hidden") ||
+          !document.getElementById("installGuideModal").classList.contains("hidden")) {
         return;
       }
 
@@ -2090,8 +2041,7 @@
       if (restored) {
         renderAll();
       } else {
-        // Render an instant offline puzzle immediately so the UI is never empty,
-        // then upgrade seamlessly with a live puzzle if online.
+        // Render an instant offline puzzle immediately so the UI is never empty
         const initialOffline = buildOfflinePuzzleSync(gameState.difficulty);
         gameState.rootWord = initialOffline.rootWord;
         gameState.wheelLetters = shuffleArray(initialOffline.rootWord.split(""));
